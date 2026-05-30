@@ -2,13 +2,13 @@
 "use client";
 
 import React, { useState, useRef } from 'react';
-import { useUser, useFirestore } from '@/firebase';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { useUser, useFirestore, useFirebase } from '@/firebase';
+import { doc, setDoc } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card } from '@/components/ui/card';
 import { KikuLogo } from '@/components/kiku-logo';
 import { Music, Upload, ImageIcon, CheckCircle2, ArrowLeft, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -22,6 +22,7 @@ const GENRES = ["Hip-Hop", "Lo-Fi", "Techno", "House", "Ambient", "Jazz", "Class
 export default function UploadPage() {
   const { user, loading: userLoading } = useUser();
   const db = useFirestore();
+  const { storage } = useFirebase();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -67,42 +68,58 @@ export default function UploadPage() {
 
     setIsUploading(true);
 
-    // In a full production app, you would upload files to Firebase Storage here.
-    // For this MVP, we save the metadata to Firestore with placeholder URLs.
-    const songId = `song-${Date.now()}`;
-    const songData = {
-      id: songId,
-      title: title,
-      artistId: user.uid,
-      artistName: user.displayName || user.email?.split('@')[0] || "Independent Artist",
-      genre: genre,
-      coverUrl: coverPreview || `https://picsum.photos/seed/${songId}/400/400`,
-      audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3", // Mock stream URL
-      playCount: 0,
-      likeCount: 0,
-      createdAt: new Date().toISOString()
-    };
+    try {
+      const songId = `song-${Date.now()}`;
+      
+      // 1. Upload Audio File
+      const audioStorageRef = ref(storage, `audio/${user.uid}/${songId}-${audioFile.name}`);
+      const audioSnapshot = await uploadBytes(audioStorageRef, audioFile);
+      const audioUrl = await getDownloadURL(audioSnapshot.ref);
 
-    const songRef = doc(db, 'songs', songId);
+      // 2. Upload Cover Image if present, else use default
+      let coverUrl = `https://picsum.photos/seed/${songId}/400/400`;
+      if (coverFile) {
+        const coverStorageRef = ref(storage, `covers/${user.uid}/${songId}-${coverFile.name}`);
+        const coverSnapshot = await uploadBytes(coverStorageRef, coverFile);
+        coverUrl = await getDownloadURL(coverSnapshot.ref);
+      }
 
-    setDoc(songRef, songData)
-      .then(() => {
-        setIsUploading(false);
-        setIsSuccess(true);
-        toast({
-          title: "Upload Successful",
-          description: `${title} is now available on Kiku.`
-        });
-        setTimeout(() => router.push('/library'), 2000);
-      })
-      .catch(async (err) => {
-        setIsUploading(false);
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: songRef.path,
-          operation: 'create',
-          requestResourceData: songData,
-        }));
+      const songData = {
+        id: songId,
+        title: title,
+        artistId: user.uid,
+        artistName: user.displayName || user.email?.split('@')[0] || "Independent Artist",
+        genre: genre,
+        coverUrl: coverUrl,
+        audioUrl: audioUrl,
+        playCount: 0,
+        likeCount: 0,
+        createdAt: new Date().toISOString()
+      };
+
+      const songRef = doc(db, 'songs', songId);
+      await setDoc(songRef, songData);
+
+      setIsUploading(false);
+      setIsSuccess(true);
+      toast({
+        title: "Upload Successful",
+        description: `${title} is now available on Kiku.`
       });
+      setTimeout(() => router.push('/library'), 2000);
+
+    } catch (err: any) {
+      setIsUploading(false);
+      toast({
+        variant: "destructive",
+        title: "Upload Failed",
+        description: err.message || "An error occurred during upload."
+      });
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: `songs/new`,
+        operation: 'create',
+      }));
+    }
   };
 
   if (userLoading) {

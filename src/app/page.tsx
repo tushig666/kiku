@@ -3,7 +3,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { Input } from '@/components/ui/input';
-import { Search, TrendingUp, Music2, Star, Clock, Sparkles, Loader2 } from 'lucide-react';
+import { Search, TrendingUp, Music2, Star, Clock, Sparkles, Loader2, Play } from 'lucide-react';
 import { KikuLogo } from '@/components/kiku-logo';
 import { useAudio } from '@/components/player/audio-context';
 import { useFirestore, useCollection } from '@/firebase';
@@ -12,53 +12,33 @@ import { Song } from '@/app/lib/music-types';
 import Image from 'next/image';
 import Link from 'next/link';
 
-const MOCK_TRENDING: Song[] = [
-  {
-    id: 's1',
-    title: 'Neon Horizon',
-    artistId: 'a1',
-    artistName: 'Solaris',
-    coverUrl: 'https://picsum.photos/seed/kiku-neon/400/400',
-    audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
-    playCount: 12500,
-    likeCount: 450,
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: 's2',
-    title: 'Void Runner',
-    artistId: 'a2',
-    artistName: 'Cyberia',
-    coverUrl: 'https://picsum.photos/seed/kiku-void/400/400',
-    audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
-    playCount: 8900,
-    likeCount: 320,
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: 's3',
-    title: 'Midnight Pulse',
-    artistId: 'a3',
-    artistName: 'Aether',
-    coverUrl: 'https://picsum.photos/seed/kiku-pulse/400/400',
-    audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
-    playCount: 15600,
-    likeCount: 780,
-    createdAt: new Date().toISOString()
-  }
-];
-
 export default function HomePage() {
   const [queryStr, setQueryStr] = useState('');
   const { playSong } = useAudio();
   const db = useFirestore();
 
-  // Fetch real latest songs from community
-  const latestSongsQuery = useMemo(() => {
-    return query(collection(db, 'songs'), orderBy('createdAt', 'desc'), limit(6));
+  // Fetch real trending songs (by playCount)
+  const trendingSongsQuery = useMemo(() => {
+    return query(collection(db, 'songs'), orderBy('playCount', 'desc'), limit(3));
   }, [db]);
 
+  // Fetch real community releases (by createdAt)
+  const latestSongsQuery = useMemo(() => {
+    return query(collection(db, 'songs'), orderBy('createdAt', 'desc'), limit(10));
+  }, [db]);
+
+  const { data: trendingSongs, loading: trendingLoading } = useCollection<Song>(trendingSongsQuery);
   const { data: latestSongs, loading: latestLoading } = useCollection<Song>(latestSongsQuery);
+
+  const filteredLatest = useMemo(() => {
+    if (!queryStr.trim()) return latestSongs;
+    const s = queryStr.toLowerCase();
+    return latestSongs.filter(song => 
+      song.title.toLowerCase().includes(s) || 
+      song.artistName.toLowerCase().includes(s) ||
+      song.genre?.toLowerCase().includes(s)
+    );
+  }, [latestSongs, queryStr]);
 
   return (
     <div className="p-6 pt-12 max-w-4xl mx-auto space-y-12 pb-40">
@@ -77,46 +57,57 @@ export default function HomePage() {
         </div>
       </header>
 
+      {/* Trending Section */}
       <section className="space-y-6">
         <div className="flex items-center justify-between px-2">
           <div className="flex items-center space-x-2">
             <TrendingUp className="text-primary w-5 h-5" />
             <h3 className="text-sm font-bold uppercase tracking-widest">Trending Now</h3>
           </div>
-          <button className="text-[10px] font-bold text-muted-foreground uppercase hover:text-primary">View All</button>
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {MOCK_TRENDING.map((song) => (
-            <button 
-              key={song.id} 
-              onClick={() => playSong(song)}
-              className="flex flex-col group text-left space-y-4 bg-card/40 p-4 rounded-[2.5rem] border border-white/5 hover:border-primary/50 transition-all active:scale-95"
-            >
-              <div className="relative aspect-square w-full rounded-[2rem] overflow-hidden shadow-lg">
-                <Image 
-                  src={song.coverUrl} 
-                  alt={song.title} 
-                  fill 
-                  className="object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                  <Music2 className="text-white w-12 h-12" />
+        {trendingLoading ? (
+          <div className="flex justify-center py-12">
+            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+          </div>
+        ) : trendingSongs.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {trendingSongs.map((song) => (
+              <button 
+                key={song.id} 
+                onClick={() => playSong(song)}
+                className="flex flex-col group text-left space-y-4 bg-card/40 p-4 rounded-[2.5rem] border border-white/5 hover:border-primary/50 transition-all active:scale-95"
+              >
+                <div className="relative aspect-square w-full rounded-[2rem] overflow-hidden shadow-lg">
+                  <Image 
+                    src={song.coverUrl} 
+                    alt={song.title} 
+                    fill 
+                    className="object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                    <Play className="text-white w-12 h-12 fill-current" />
+                  </div>
                 </div>
-              </div>
-              <div className="px-2">
-                <h4 className="font-black italic uppercase tracking-tighter text-lg truncate">{song.title}</h4>
-                <p className="text-primary font-bold uppercase text-[10px] tracking-widest">{song.artistName}</p>
-                <div className="flex items-center space-x-4 mt-2 text-muted-foreground">
-                  <span className="text-[9px] font-bold uppercase flex items-center"><Star className="w-2.5 h-2.5 mr-1 fill-current" /> {song.likeCount}</span>
-                  <span className="text-[9px] font-bold uppercase flex items-center"><Clock className="w-2.5 h-2.5 mr-1" /> 3:45</span>
+                <div className="px-2">
+                  <h4 className="font-black italic uppercase tracking-tighter text-lg truncate">{song.title}</h4>
+                  <p className="text-primary font-bold uppercase text-[10px] tracking-widest">{song.artistName}</p>
+                  <div className="flex items-center space-x-4 mt-2 text-muted-foreground">
+                    <span className="text-[9px] font-bold uppercase flex items-center"><Star className="w-2.5 h-2.5 mr-1 fill-current" /> {song.likeCount}</span>
+                    <span className="text-[9px] font-bold uppercase flex items-center"><Music2 className="w-2.5 h-2.5 mr-1" /> {song.genre}</span>
+                  </div>
                 </div>
-              </div>
-            </button>
-          ))}
-        </div>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="p-12 text-center bg-card/10 rounded-[3rem] border border-dashed border-white/5">
+            <p className="text-sm text-muted-foreground italic">No trending songs found.</p>
+          </div>
+        )}
       </section>
 
+      {/* Latest Section */}
       <section className="space-y-6">
         <div className="flex items-center space-x-2 px-2">
           <Sparkles className="text-accent w-5 h-5" />
@@ -127,9 +118,9 @@ export default function HomePage() {
           <div className="flex justify-center py-12">
             <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
           </div>
-        ) : latestSongs.length > 0 ? (
+        ) : filteredLatest.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {latestSongs.map(song => (
+            {filteredLatest.map(song => (
               <button 
                 key={song.id}
                 onClick={() => playSong(song)}
@@ -148,8 +139,10 @@ export default function HomePage() {
           </div>
         ) : (
           <div className="p-12 text-center bg-card/20 rounded-[3rem] border border-dashed border-white/10">
-            <p className="text-sm text-muted-foreground italic">No community releases yet.</p>
-            <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest mt-2">Be the first to upload!</p>
+            <p className="text-sm text-muted-foreground italic">
+              {queryStr ? "No matches for your search." : "No community releases yet."}
+            </p>
+            {!queryStr && <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest mt-2">Be the first to upload!</p>}
           </div>
         )}
       </section>
