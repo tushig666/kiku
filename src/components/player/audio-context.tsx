@@ -34,12 +34,18 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
 
+  // Helper for timestamped forensic logging
+  const logForensic = (event: string, data?: any) => {
+    const timestamp = performance.now().toFixed(2);
+    console.log(`%c[${timestamp}ms] KIKU FORENSIC: ${event}`, "color: #2A27F5; font-weight: bold", data || "");
+  };
+
   useEffect(() => {
     if (!audioRef.current) return;
     
     const audio = audioRef.current;
     
-    // FORENSIC LISTENERS
+    // Lifecycle Event Listeners with Timestamps
     const events = [
       'loadstart', 'loadedmetadata', 'loadeddata', 'canplay', 
       'canplaythrough', 'play', 'playing', 'pause', 'stalled', 
@@ -47,14 +53,24 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     ];
 
     const logEvent = (e: Event) => {
-      console.log(`%cKIKU FORENSIC: Audio Event [${e.type}]`, "color: #2A27F5; font-weight: bold", {
+      const data: any = {
         readyState: audio.readyState,
         networkState: audio.networkState,
         currentTime: audio.currentTime,
         src: audio.src,
-        currentSrc: audio.currentSrc,
-        error: audio.error ? { code: audio.error.code, message: audio.error.message } : null
-      });
+      };
+
+      if (e.type === 'stalled') {
+        logForensic("STALLED DETECTED", data);
+      } else if (e.type === 'error') {
+        logForensic("MEDIA_ERROR", {
+          ...data,
+          code: audio.error?.code,
+          message: audio.error?.message
+        });
+      } else {
+        logForensic(e.type.toUpperCase(), data);
+      }
     };
 
     events.forEach(event => audio.addEventListener(event, logEvent));
@@ -92,14 +108,10 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   };
 
   const playSong = (song: Song) => {
-    console.group("%cKIKU FORENSIC: playSong Execution Trace", "color: #2A27F5; font-size: 14px; font-weight: bold");
-    console.log("TRACK_OBJECT", song);
-    console.log("TRACK_KEYS", Object.keys(song));
-    console.log("TRACK_AUDIO_URL", song.audioUrl);
+    logForensic("PLAY_SONG_INVOKED", { songId: song.id, audioUrl: song.audioUrl });
 
     if (!song.audioUrl) {
-      console.error("CRITICAL: song.audioUrl is missing or undefined!");
-      console.groupEnd();
+      console.error("CRITICAL: song.audioUrl is missing!");
       return;
     }
 
@@ -108,8 +120,20 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     if (audioRef.current) {
       const audio = audioRef.current;
       
+      // 1. Audit HEAD Fetch
+      fetch(song.audioUrl, { method: 'HEAD' })
+        .then(res => {
+          logForensic("HEAD_AUDIT", {
+            status: res.status,
+            contentType: res.headers.get('content-type'),
+            contentLength: res.headers.get('content-length'),
+            cors: res.headers.get('access-control-allow-origin')
+          });
+        })
+        .catch(err => logForensic("HEAD_AUDIT_FAILED", err.message));
+
       try {
-        console.log("%cKIKU FORENSIC: PAUSE CALLED (Internal Reset)", "color: #f59e0b", new Error().stack);
+        logForensic("INTERNAL_RESET_PAUSE");
         audio.pause();
         
         audio.src = song.audioUrl;
@@ -117,51 +141,39 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
         initAudioCtx();
 
-        console.log("%cKIKU FORENSIC: PLAY CALLED", "color: #10b981", new Error().stack);
+        logForensic("PLAY_CALLED", { stack: new Error().stack });
         audio.play()
           .then(() => {
             setIsPlaying(true);
-            console.log("%cKIKU FORENSIC: Playback Success", "color: #10b981; font-weight: bold");
+            logForensic("PLAYBACK_SUCCESS");
           })
           .catch(err => {
             setIsPlaying(false);
             if (err.name === 'AbortError') {
-              console.warn("%cKIKU FORENSIC: Playback Interrupted (AbortError)", "color: #f59e0b; font-weight: bold", {
-                message: err.message,
-                stack: new Error().stack
-              });
+              logForensic("ABORT_ERROR", { message: err.message });
             } else {
-              console.error("%cKIKU FORENSIC: Playback Rejected", "color: #ef4444; font-weight: bold", {
-                name: err.name,
-                message: err.message,
-                errorCode: audio.error?.code,
-                errorMessage: audio.error?.message
-              });
+              logForensic("PLAY_REJECTED", { name: err.name, message: err.message });
             }
           });
       } catch (syncErr: any) {
         setIsPlaying(false);
-        console.error("KIKU FORENSIC: Sync Error", syncErr);
+        logForensic("SYNC_ERROR", syncErr);
       }
     }
-    console.groupEnd();
   };
 
   const togglePlay = () => {
     if (!audioRef.current || !currentSong) return;
     
     if (isPlaying) {
-      console.log("%cKIKU FORENSIC: PAUSE CALLED (togglePlay)", "color: #f59e0b", new Error().stack);
+      logForensic("PAUSE_CALLED_TOGGLE", { stack: new Error().stack });
       audioRef.current.pause();
       setIsPlaying(false);
     } else {
-      console.log("%cKIKU FORENSIC: PLAY CALLED (togglePlay)", "color: #10b981", new Error().stack);
+      logForensic("PLAY_CALLED_TOGGLE");
       audioRef.current.play()
         .then(() => setIsPlaying(true))
-        .catch(err => {
-          console.error("KIKU FORENSIC: Toggle play failed", err);
-          setIsPlaying(false);
-        });
+        .catch(err => logForensic("TOGGLE_PLAY_REJECTED", err));
     }
   };
 
