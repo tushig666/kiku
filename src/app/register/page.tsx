@@ -13,6 +13,8 @@ import { KikuLogo } from '@/components/kiku-logo';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { Mail, Lock, User } from 'lucide-react';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 export default function RegisterPage() {
   const auth = useAuth();
@@ -31,8 +33,7 @@ export default function RegisterPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      // Initialize profile in Firestore
-      await setDoc(doc(db, 'users', user.uid), {
+      const profileData = {
         uid: user.uid,
         username: username || user.email?.split('@')[0],
         displayName: username,
@@ -46,7 +47,20 @@ export default function RegisterPage() {
           totalPlaylists: 0,
           listeningTime: 0
         }
-      });
+      };
+
+      const userRef = doc(db, 'users', user.uid);
+
+      // Initiation of write without blocking navigation
+      setDoc(userRef, profileData)
+        .catch(async (serverError) => {
+          const permissionError = new FirestorePermissionError({
+            path: userRef.path,
+            operation: 'write',
+            requestResourceData: profileData,
+          });
+          errorEmitter.emit('permission-error', permissionError);
+        });
 
       router.push('/profile');
     } catch (error: any) {
