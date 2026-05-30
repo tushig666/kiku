@@ -2,40 +2,28 @@
 "use client";
 
 import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
-
-export type ProviderType = 'youtube' | 'soundcloud' | 'local';
-
-export type Track = {
-  id: string;
-  title: string;
-  artist: string;
-  coverUrl: string;
-  audioUrl?: string; // For local files
-  provider: ProviderType;
-  providerId: string; // YouTube Video ID or SoundCloud Track ID
-  duration?: string;
-};
+import { Song } from '@/app/lib/music-types';
 
 type AudioContextType = {
-  currentTrack: Track | null;
+  currentSong: Song | null;
   isPlaying: boolean;
   isFullPlayerOpen: boolean;
   setIsFullPlayerOpen: (open: boolean) => void;
   progress: number;
   duration: number;
-  playTrack: (track: Track) => void; // Used for local tracks
-  openPlayer: (track: Track) => void; // Global selection entry point
+  playSong: (song: Song) => void;
   togglePlay: () => void;
   audioRef: React.RefObject<HTMLAudioElement | null>;
   analyser: AnalyserNode | null;
   volume: number;
   setVolume: (v: number) => void;
+  seek: (time: number) => void;
 };
 
 const AudioContext = createContext<AudioContextType | undefined>(undefined);
 
 export function AudioProvider({ children }: { children: React.ReactNode }) {
-  const [currentTrack, setCurrentTrack] = useState<Track | null>(null);
+  const [currentSong, setCurrentSong] = useState<Song | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isFullPlayerOpen, setIsFullPlayerOpen] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -56,11 +44,14 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       setDuration(audio.duration || 0);
     };
 
+    const handleEnded = () => setIsPlaying(false);
+
     audio.addEventListener('timeupdate', updateProgress);
-    audio.addEventListener('ended', () => setIsPlaying(false));
+    audio.addEventListener('ended', handleEnded);
     
     return () => {
       audio.removeEventListener('timeupdate', updateProgress);
+      audio.removeEventListener('ended', handleEnded);
     };
   }, []);
 
@@ -83,45 +74,33 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // CATEGORY A: Local Audio Logic
-  const playTrack = (track: Track) => {
-    setCurrentTrack(track);
+  const playSong = (song: Song) => {
+    setCurrentSong(song);
     setIsPlaying(true);
     
-    if (track.provider === 'local' && track.audioUrl) {
-      initAudioCtx();
-      if (audioRef.current) {
-        audioRef.current.src = track.audioUrl;
-        audioRef.current.play().catch(console.error);
-      }
-    }
-  };
-
-  // CATEGORY B: External Provider Logic (Unified Entry Point)
-  const openPlayer = (track: Track) => {
-    setCurrentTrack(track);
-    setIsFullPlayerOpen(true);
-    
-    // Ensure local audio is paused if switching to an external embed
-    if (track.provider !== 'local' && audioRef.current) {
-      audioRef.current.pause();
-      setIsPlaying(false);
-    } else if (track.provider === 'local') {
-      playTrack(track);
+    initAudioCtx();
+    if (audioRef.current) {
+      audioRef.current.src = song.audioUrl;
+      audioRef.current.play().catch(console.error);
     }
   };
 
   const togglePlay = () => {
-    // Only toggle the local audio engine
-    if (currentTrack?.provider === 'local' && audioRef.current) {
-      if (isPlaying) {
-        audioRef.current.pause();
-      } else {
-        audioRef.current.play().catch(console.error);
-      }
-      setIsPlaying(!isPlaying);
+    if (!audioRef.current || !currentSong) return;
+    
+    if (isPlaying) {
+      audioRef.current.pause();
+    } else {
+      audioRef.current.play().catch(console.error);
     }
-    // External embeds handle their own internal play/pause state usually
+    setIsPlaying(!isPlaying);
+  };
+
+  const seek = (time: number) => {
+    if (audioRef.current) {
+      audioRef.current.currentTime = time;
+      setProgress(time);
+    }
   };
 
   useEffect(() => {
@@ -132,19 +111,19 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AudioContext.Provider value={{
-      currentTrack,
+      currentSong,
       isPlaying,
       isFullPlayerOpen,
       setIsFullPlayerOpen,
       progress,
       duration,
-      playTrack,
-      openPlayer,
+      playSong,
       togglePlay,
       audioRef,
       analyser,
       volume,
-      setVolume
+      setVolume,
+      seek
     }}>
       {children}
       <audio ref={audioRef} className="hidden" crossOrigin="anonymous" />

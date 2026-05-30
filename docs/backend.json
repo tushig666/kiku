@@ -3,36 +3,82 @@
   "entities": {
     "UserProfile": {
       "title": "User Profile",
-      "description": "Public and private information for a Kiku user.",
+      "description": "Information for a Kiku user.",
       "type": "object",
       "properties": {
-        "uid": { "type": "string", "description": "The unique Firebase Auth ID." },
-        "username": { "type": "string", "description": "The user's unique handle." },
-        "displayName": { "type": "string", "description": "The user's display name." },
+        "uid": { "type": "string" },
+        "username": { "type": "string" },
+        "displayName": { "type": "string" },
         "email": { "type": "string", "format": "email" },
-        "avatarUrl": { "type": "string", "description": "URL to the user's profile image." },
-        "bio": { "type": "string", "description": "A short description of the user." },
-        "favoriteGenres": {
-          "type": "array",
-          "items": { "type": "string" },
-          "description": "List of music genres the user enjoys."
-        },
-        "country": { "type": "string" },
-        "language": { "type": "string", "default": "English" },
+        "avatarUrl": { "type": "string" },
+        "bio": { "type": "string" },
+        "favoriteGenres": { "type": "array", "items": { "type": "string" } },
         "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" },
-        "isPublic": { "type": "boolean", "default": true },
-        "stats": {
-          "type": "object",
-          "properties": {
-            "totalTracks": { "type": "number", "default": 0 },
-            "totalFavorites": { "type": "number", "default": 0 },
-            "totalPlaylists": { "type": "number", "default": 0 },
-            "listeningTime": { "type": "number", "default": 0 }
-          }
-        }
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "username", "email"]
+    },
+    "Artist": {
+      "title": "Artist",
+      "description": "Musical artist profile.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "bannerUrl": { "type": "string" },
+        "bio": { "type": "string" },
+        "verified": { "type": "boolean", "default": false },
+        "followerCount": { "type": "number", "default": 0 }
+      },
+      "required": ["id", "name"]
+    },
+    "Song": {
+      "title": "Song",
+      "description": "A music track on Kiku.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "artistId": { "type": "string" },
+        "artistName": { "type": "string" },
+        "albumId": { "type": "string" },
+        "coverUrl": { "type": "string" },
+        "audioUrl": { "type": "string" },
+        "duration": { "type": "number" },
+        "genre": { "type": "string" },
+        "playCount": { "type": "number", "default": 0 },
+        "likeCount": { "type": "number", "default": 0 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "artistId", "audioUrl"]
+    },
+    "Album": {
+      "title": "Album",
+      "description": "A collection of songs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "artistId": { "type": "string" },
+        "coverUrl": { "type": "string" },
+        "releaseDate": { "type": "string", "format": "date" }
+      },
+      "required": ["id", "title", "artistId"]
+    },
+    "Playlist": {
+      "title": "Playlist",
+      "description": "User created collection of songs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "coverUrl": { "type": "string" },
+        "songIds": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["id", "ownerId", "title"]
     }
   },
   "auth": {
@@ -41,7 +87,23 @@
   "firestore": {
     "/users/{userId}": {
       "schema": "UserProfile",
-      "description": "User profile documents."
+      "description": "User documents."
+    },
+    "/artists/{artistId}": {
+      "schema": "Artist",
+      "description": "Artist profiles."
+    },
+    "/songs/{songId}": {
+      "schema": "Song",
+      "description": "Song tracks."
+    },
+    "/albums/{albumId}": {
+      "schema": "Album",
+      "description": "Music albums."
+    },
+    "/playlists/{playlistId}": {
+      "schema": "Playlist",
+      "description": "User playlists."
     }
   }
 }

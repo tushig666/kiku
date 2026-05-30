@@ -4,14 +4,14 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Search, Heart, User } from 'lucide-react';
+import { Home, Search, Heart, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export function NavigationFooter() {
   const pathname = usePathname();
 
   const navItems = [
-    { href: '/', icon: Search, label: 'Search' },
+    { href: '/', icon: Home, label: 'Home' },
     { href: '/library', icon: Heart, label: 'Library' },
     { href: '/profile', icon: User, label: 'Profile' },
   ];
