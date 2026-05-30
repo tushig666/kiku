@@ -1,20 +1,46 @@
 
 "use client";
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useUser, useFirestore, useDoc, useAuth } from '@/firebase';
-import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
-import { signOut } from 'firebase/auth';
+import { doc, updateDoc, deleteDoc, serverTimestamp, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { signOut, deleteUser, updateProfile } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { 
   Settings, LogOut, Shield, Music, Globe, Clock, 
-  ChevronRight, Heart, Trash2, Edit2, User as UserIcon
+  ChevronRight, Heart, Trash2, Edit2, User as UserIcon, X
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
+
+const GENRE_OPTIONS = ["Hip-Hop", "Lo-Fi", "Techno", "House", "Ambient", "Jazz", "Classical", "Rock", "Pop", "EDM"];
 
 export default function ProfilePage() {
   const { user, loading: authLoading } = useUser();
@@ -22,6 +48,10 @@ export default function ProfilePage() {
   const auth = useAuth();
   const router = useRouter();
   const { toast } = useToast();
+
+  const [editName, setEditName] = useState('');
+  const [editBio, setEditBio] = useState('');
+  const [isEditing, setIsEditing] = useState(false);
 
   const userRef = useMemo(() => user ? doc(db, 'users', user.uid) : null, [db, user]);
   const { data: profile, loading: profileLoading } = useDoc(userRef);
@@ -32,6 +62,65 @@ export default function ProfilePage() {
       router.push('/login');
     } catch (error: any) {
       toast({ variant: "destructive", title: "Error", description: error.message });
+    }
+  };
+
+  const handleUpdateProfile = () => {
+    if (!user || !userRef) return;
+    
+    const updates = {
+      displayName: editName || profile?.displayName || user.displayName,
+      bio: editBio || profile?.bio || "",
+      updatedAt: serverTimestamp(),
+    };
+
+    updateDoc(userRef, updates)
+      .then(() => {
+        if (editName) updateProfile(user, { displayName: editName });
+        setIsEditing(false);
+        toast({ title: "Profile Updated", description: "Your details have been saved." });
+      })
+      .catch(async (err) => {
+        const permissionError = new FirestorePermissionError({
+          path: userRef.path,
+          operation: 'update',
+          requestResourceData: updates,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      });
+  };
+
+  const handleAddGenre = (genre: string) => {
+    if (!userRef) return;
+    updateDoc(userRef, {
+      favoriteGenres: arrayUnion(genre)
+    }).catch(async () => {
+       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: userRef.path, operation: 'update' }));
+    });
+  };
+
+  const handleRemoveGenre = (genre: string) => {
+    if (!userRef) return;
+    updateDoc(userRef, {
+      favoriteGenres: arrayRemove(genre)
+    }).catch(async () => {
+       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: userRef.path, operation: 'update' }));
+    });
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!user || !userRef) return;
+    try {
+      await deleteDoc(userRef);
+      await deleteUser(user);
+      router.push('/register');
+      toast({ title: "Account Deleted", description: "Your data has been permanently removed." });
+    } catch (error: any) {
+      toast({ 
+        variant: "destructive", 
+        title: "Security Limitation", 
+        description: "Please sign out and sign in again to perform this sensitive action." 
+      });
     }
   };
 
@@ -61,13 +150,11 @@ export default function ProfilePage() {
     );
   }
 
-  // Fallback chain: Firestore Profile Name -> Auth Display Name -> Firestore Username -> Email Prefix -> "User"
   const displayName = profile?.displayName || user.displayName || profile?.username || user.email?.split('@')[0] || "User";
   const initial = displayName.charAt(0).toUpperCase();
 
   return (
     <div className="p-6 pt-12 max-w-2xl mx-auto space-y-10 pb-40">
-      {/* Profile Header */}
       <header className="flex flex-col items-center space-y-6">
         <div className="relative group">
           <Avatar className="w-32 h-32 border-4 border-card rounded-[2.5rem] shadow-2xl">
@@ -76,9 +163,41 @@ export default function ProfilePage() {
               {initial || <UserIcon className="w-12 h-12" />}
             </AvatarFallback>
           </Avatar>
-          <button className="absolute bottom-0 right-0 bg-primary p-2 rounded-2xl border-4 border-background group-hover:scale-110 transition-transform">
-            <Edit2 className="w-4 h-4 text-white" />
-          </button>
+          
+          <Dialog open={isEditing} onOpenChange={setIsEditing}>
+            <DialogTrigger asChild>
+              <button className="absolute bottom-0 right-0 bg-primary p-2 rounded-2xl border-4 border-background hover:scale-110 transition-transform">
+                <Edit2 className="w-4 h-4 text-white" />
+              </button>
+            </DialogTrigger>
+            <DialogContent className="bg-card border-white/5 rounded-[2rem] text-foreground">
+              <DialogHeader>
+                <DialogTitle className="text-xl font-black uppercase italic tracking-tighter">Edit Profile</DialogTitle>
+                <DialogDescription className="text-muted-foreground">Modify your public Kiku identity.</DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Display Name</label>
+                  <Input 
+                    defaultValue={displayName} 
+                    onChange={(e) => setEditName(e.target.value)}
+                    className="bg-black/40 border-white/5 rounded-xl h-12" 
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Bio</label>
+                  <Textarea 
+                    defaultValue={profile?.bio} 
+                    onChange={(e) => setEditBio(e.target.value)}
+                    className="bg-black/40 border-white/5 rounded-xl min-h-[100px]" 
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button onClick={handleUpdateProfile} className="w-full h-12 rounded-xl kiku-gradient font-bold">Save Changes</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
         
         <div className="text-center space-y-2">
@@ -88,10 +207,10 @@ export default function ProfilePage() {
             <span>{profile?.email || user.email}</span>
             {user.isAnonymous && <Badge variant="secondary" className="text-[8px] uppercase">Guest</Badge>}
           </p>
+          {profile?.bio && <p className="text-sm text-muted-foreground/80 max-w-xs mx-auto italic">"{profile.bio}"</p>}
         </div>
       </header>
 
-      {/* Stats Grid */}
       <section className="grid grid-cols-2 gap-4">
         {[
           { label: 'Saved Tracks', value: profile?.stats?.totalTracks || 0, icon: Music },
@@ -109,39 +228,45 @@ export default function ProfilePage() {
         ))}
       </section>
 
-      {/* Preferences Section */}
       <section className="space-y-4">
         <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground px-1">Discovery Preferences</h3>
-        <Card className="bg-card border-white/5 rounded-3xl overflow-hidden divide-y divide-white/5">
-          <button className="w-full p-6 flex items-center justify-between hover:bg-white/5 transition-colors">
-            <div className="flex items-center space-x-4">
-              <div className="p-2 bg-primary/10 rounded-xl"><Music className="w-5 h-5 text-primary" /></div>
-              <div className="text-left">
-                <p className="font-bold">Favorite Genres</p>
-                <p className="text-xs text-muted-foreground">Customize your discovery feed.</p>
-              </div>
-            </div>
-            <ChevronRight className="w-5 h-5 text-muted-foreground" />
-          </button>
-          
-          <div className="p-6 space-y-3">
+        <Card className="bg-card border-white/5 rounded-3xl overflow-hidden">
+          <div className="p-6 space-y-4">
              <div className="flex flex-wrap gap-2">
-               {(profile?.favoriteGenres && profile.favoriteGenres.length > 0) ? profile.favoriteGenres.map((genre: string) => (
-                 <Badge key={genre} variant="outline" className="px-3 py-1 rounded-full border-white/10 bg-black/40 text-[10px] uppercase font-bold">
-                   {genre}
-                 </Badge>
-               )) : ["Hip-Hop", "Lo-Fi", "Techno"].map((genre: string) => (
-                 <Badge key={genre} variant="outline" className="px-3 py-1 rounded-full border-white/10 bg-black/40 text-[10px] uppercase font-bold opacity-50">
-                   {genre}
+               {profile?.favoriteGenres?.map((genre: string) => (
+                 <Badge key={genre} variant="outline" className="px-3 py-1 rounded-full border-white/10 bg-primary/20 text-[10px] uppercase font-bold flex items-center space-x-2">
+                   <span>{genre}</span>
+                   <button onClick={() => handleRemoveGenre(genre)}><X className="w-3 h-3 hover:text-red-500" /></button>
                  </Badge>
                ))}
-               <button className="text-[10px] font-bold text-primary uppercase ml-2">+ Add Genre</button>
              </div>
+             
+             <Dialog>
+               <DialogTrigger asChild>
+                 <button className="text-[10px] font-bold text-primary uppercase">+ Add Genre</button>
+               </DialogTrigger>
+               <DialogContent className="bg-card border-white/5 rounded-[2rem] text-foreground">
+                 <DialogHeader>
+                   <DialogTitle className="text-xl font-black uppercase italic tracking-tighter">Select Genres</DialogTitle>
+                 </DialogHeader>
+                 <div className="grid grid-cols-2 gap-2 py-4">
+                   {GENRE_OPTIONS.filter(g => !profile?.favoriteGenres?.includes(g)).map(genre => (
+                     <Button 
+                       key={genre} 
+                       variant="outline" 
+                       onClick={() => handleAddGenre(genre)}
+                       className="rounded-xl border-white/5 bg-black/20 hover:bg-primary/20"
+                     >
+                       {genre}
+                     </Button>
+                   ))}
+                 </div>
+               </DialogContent>
+             </Dialog>
           </div>
         </Card>
       </section>
 
-      {/* Account Section */}
       <section className="space-y-4">
         <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground px-1">Account & Security</h3>
         <Card className="bg-card border-white/5 rounded-3xl overflow-hidden divide-y divide-white/5">
@@ -150,14 +275,34 @@ export default function ProfilePage() {
             <span className="flex-1 text-left font-medium">Settings & Privacy</span>
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </button>
+          
           <button onClick={handleSignOut} className="w-full p-5 flex items-center space-x-4 hover:bg-white/5 transition-colors text-destructive">
             <LogOut className="w-5 h-5" />
             <span className="flex-1 text-left font-medium">Sign Out</span>
           </button>
-          <button className="w-full p-5 flex items-center space-x-4 hover:bg-red-500/5 transition-colors text-red-500/60">
-            <Trash2 className="w-5 h-5" />
-            <span className="flex-1 text-left font-medium">Delete Account</span>
-          </button>
+
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <button className="w-full p-5 flex items-center space-x-4 hover:bg-red-500/5 transition-colors text-red-500/60">
+                <Trash2 className="w-5 h-5" />
+                <span className="flex-1 text-left font-medium">Delete Account</span>
+              </button>
+            </AlertDialogTrigger>
+            <AlertDialogContent className="bg-card border-white/5 rounded-[2rem] text-foreground">
+              <AlertDialogHeader>
+                <AlertDialogTitle className="text-xl font-black uppercase italic tracking-tighter">Are you absolutely sure?</AlertDialogTitle>
+                <AlertDialogDescription className="text-muted-foreground">
+                  This action cannot be undone. This will permanently delete your account and remove your discovery data from our servers.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel className="rounded-xl border-white/5 bg-black/20">Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDeleteAccount} className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                  Delete Permanently
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </Card>
       </section>
       
