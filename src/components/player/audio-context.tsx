@@ -19,9 +19,12 @@ export type Track = {
 type AudioContextType = {
   currentTrack: Track | null;
   isPlaying: boolean;
+  isFullPlayerOpen: boolean;
+  setIsFullPlayerOpen: (open: boolean) => void;
   progress: number;
   duration: number;
-  playTrack: (track: Track) => void;
+  playTrack: (track: Track) => void; // Used for local tracks
+  openPlayer: (track: Track) => void; // Global selection entry point
   togglePlay: () => void;
   audioRef: React.RefObject<HTMLAudioElement | null>;
   analyser: AnalyserNode | null;
@@ -34,6 +37,7 @@ const AudioContext = createContext<AudioContextType | undefined>(undefined);
 export function AudioProvider({ children }: { children: React.ReactNode }) {
   const [currentTrack, setCurrentTrack] = useState<Track | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isFullPlayerOpen, setIsFullPlayerOpen] = useState(false);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(0.7);
@@ -75,39 +79,49 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       audioCtxRef.current = ctx;
       setAnalyser(node);
     } catch (e) {
-      // Audio context might be restricted until user gesture, though we trigger on click
       console.warn("Visualizer context failed to init", e);
     }
   };
 
+  // CATEGORY A: Local Audio Logic
   const playTrack = (track: Track) => {
     setCurrentTrack(track);
     setIsPlaying(true);
     
-    // Local playback logic
     if (track.provider === 'local' && track.audioUrl) {
       initAudioCtx();
       if (audioRef.current) {
         audioRef.current.src = track.audioUrl;
         audioRef.current.play().catch(console.error);
       }
-    } else {
-      // Pause local audio if playing something from external providers
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
+    }
+  };
+
+  // CATEGORY B: External Provider Logic (Unified Entry Point)
+  const openPlayer = (track: Track) => {
+    setCurrentTrack(track);
+    setIsFullPlayerOpen(true);
+    
+    // Ensure local audio is paused if switching to an external embed
+    if (track.provider !== 'local' && audioRef.current) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    } else if (track.provider === 'local') {
+      playTrack(track);
     }
   };
 
   const togglePlay = () => {
+    // Only toggle the local audio engine
     if (currentTrack?.provider === 'local' && audioRef.current) {
       if (isPlaying) {
         audioRef.current.pause();
       } else {
         audioRef.current.play().catch(console.error);
       }
+      setIsPlaying(!isPlaying);
     }
-    setIsPlaying(!isPlaying);
+    // External embeds handle their own internal play/pause state usually
   };
 
   useEffect(() => {
@@ -120,9 +134,12 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     <AudioContext.Provider value={{
       currentTrack,
       isPlaying,
+      isFullPlayerOpen,
+      setIsFullPlayerOpen,
       progress,
       duration,
       playTrack,
+      openPlayer,
       togglePlay,
       audioRef,
       analyser,

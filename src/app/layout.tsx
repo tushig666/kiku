@@ -4,6 +4,7 @@ import './globals.css';
 import { AudioProvider } from '@/components/player/audio-context';
 import { NavigationFooter } from '@/components/navigation-footer';
 import { MiniPlayer } from '@/components/player/mini-player';
+import { FullPlayer } from '@/components/player/full-player';
 import { Toaster } from '@/components/ui/toaster';
 import { FirebaseClientProvider } from '@/firebase';
 
@@ -31,6 +32,7 @@ export default function RootLayout({
             <main className="pb-32 min-h-screen">
               {children}
             </main>
+            <FullPlayer />
             <MiniPlayer />
             <NavigationFooter />
             <Toaster />

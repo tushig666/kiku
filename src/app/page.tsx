@@ -19,7 +19,7 @@ const RECOMMENDED_SOURCES = [
       artist: 'Lofi Girl',
       coverUrl: 'https://picsum.photos/seed/lofigirl/400/400',
       provider: 'youtube',
-      providerId: 'jfKfPfyJRdk' // Real YouTube Live Stream ID
+      providerId: 'jfKfPfyJRdk'
     }
   },
   { 
@@ -32,7 +32,7 @@ const RECOMMENDED_SOURCES = [
       artist: 'SoundCloud Curated',
       coverUrl: 'https://picsum.photos/seed/ambient/400/400',
       provider: 'soundcloud',
-      providerId: '293132261' // Real SoundCloud track ID example
+      providerId: '293132261'
     }
   },
   { 
@@ -54,16 +54,16 @@ const RECOMMENDED_SOURCES = [
 export default function SearchPage() {
   const [query, setQuery] = useState('');
   const { toast } = useToast();
-  const { playTrack } = useAudio();
+  const { openPlayer } = useAudio();
 
   const handleSourceClick = (source: typeof RECOMMENDED_SOURCES[0]) => {
     toast({
-      title: `Internal ${source.name} Filter`,
-      description: `Switching discovery engine to prioritize ${source.name} results.`,
+      title: `Internal ${source.name} Engine Active`,
+      description: `Switching discovery to prioritize ${source.name} content.`,
     });
 
-    // Play the featured discovery track for this provider
-    playTrack(source.featuredTrack as Track);
+    // CATEGORY B/A: Use the dedicated shell entry point
+    openPlayer(source.featuredTrack as Track);
   };
 
   return (
@@ -106,8 +106,8 @@ export default function SearchPage() {
             <Globe className="text-white w-6 h-6" />
           </div>
           <div className="flex-1">
-            <h4 className="font-bold text-lg">Pure Shell Discovery</h4>
-            <p className="text-sm text-muted-foreground">Kiku intercepts all external streams. You stay in the flow, we handle the technicals.</p>
+            <h4 className="font-black italic uppercase tracking-tighter">Pure Shell Discovery</h4>
+            <p className="text-xs text-muted-foreground leading-relaxed">Kiku intercepts all external streams. You stay in the flow, we handle the technicals via secure internal embeds.</p>
           </div>
         </div>
       </section>
