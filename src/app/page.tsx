@@ -40,7 +40,7 @@ export default function SearchPage() {
     <div className="p-6 pt-12 max-w-2xl mx-auto space-y-10">
       <header className="space-y-6">
         <div className="flex justify-center">
-          <KikuLogo className="h-20 w-auto" />
+          <KikuLogo className="h-24 w-auto" />
         </div>
         <div className="relative group">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
@@ -112,7 +112,7 @@ export default function SearchPage() {
           </div>
         ) : (
           <div className="text-center py-20 bg-card/20 rounded-3xl border border-dashed border-white/5">
-            <p className="text-muted-foreground">Search for a track to start discovering on NeoKiku.</p>
+            <p className="text-muted-foreground">Search for a track to start discovering on Kiku.</p>
           </div>
         )}
       </section>
@@ -125,7 +125,7 @@ export default function SearchPage() {
           </div>
           <div className="flex-1">
             <h4 className="font-bold text-lg">In-App Browser Mode</h4>
-            <p className="text-sm text-muted-foreground">Browse YouTube natively and NeoKiku will handle discovery automatically.</p>
+            <p className="text-sm text-muted-foreground">Browse YouTube natively and Kiku will handle discovery automatically.</p>
           </div>
         </div>
         <Button 

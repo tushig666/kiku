@@ -17,7 +17,7 @@ export default function LibraryPage() {
   const { playTrack } = useAudio();
   const { toast } = useToast();
   const [curating, setCurating] = useState(false);
-  const [playlistInfo, setPlaylistInfo] = useState({ title: 'My Library', description: 'Your offline collection on NeoKiku.' });
+  const [playlistInfo, setPlaylistInfo] = useState({ title: 'My Library', description: 'Your offline collection on Kiku.' });
 
   const handleAICurate = async () => {
     if (MY_TRACKS.length === 0) {
@@ -47,7 +47,7 @@ export default function LibraryPage() {
   return (
     <div className="p-6 pt-12 max-w-2xl mx-auto space-y-10">
       <header className="flex items-center justify-between">
-        <KikuLogo className="h-10 w-auto" />
+        <KikuLogo className="h-12 w-auto" />
         <Button variant="ghost" size="icon" className="rounded-full bg-card">
           <Plus className="w-6 h-6" />
         </Button>
@@ -114,7 +114,7 @@ export default function LibraryPage() {
           </div>
         ) : (
           <div className="text-center py-10 bg-card/20 rounded-3xl border border-dashed border-white/5">
-            <p className="text-sm text-muted-foreground">Your NeoKiku library is empty.</p>
+            <p className="text-sm text-muted-foreground">Your Kiku library is empty.</p>
           </div>
         )}
       </section>

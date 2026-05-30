@@ -14,14 +14,14 @@ export function KikuLogo({ className }: { className?: string }) {
       {logoAsset ? (
         <Image 
           src={logoAsset.imageUrl} 
-          alt="NeoKiku Logo" 
-          width={320}
-          height={80}
+          alt="Kiku Logo" 
+          width={480}
+          height={120}
           className="object-contain"
           data-ai-hint={logoAsset.imageHint}
         />
       ) : (
-        <span className="text-2xl font-black italic tracking-tighter text-primary">NEOKIKU</span>
+        <span className="text-4xl font-black italic tracking-tighter text-primary">KIKU</span>
       )}
     </div>
   );
