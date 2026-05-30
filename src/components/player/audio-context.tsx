@@ -3,12 +3,16 @@
 
 import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
 
-type Track = {
+export type ProviderType = 'youtube' | 'soundcloud' | 'local';
+
+export type Track = {
   id: string;
   title: string;
   artist: string;
   coverUrl: string;
-  audioUrl: string;
+  audioUrl?: string; // For local files
+  provider: ProviderType;
+  providerId: string; // YouTube Video ID or SoundCloud Track ID
   duration?: string;
 };
 
@@ -58,36 +62,50 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
   const initAudioCtx = () => {
     if (audioCtxRef.current || !audioRef.current) return;
-    
-    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-    const ctx = new AudioCtx();
-    const node = ctx.createAnalyser();
-    node.fftSize = 256;
-    
-    const source = ctx.createMediaElementSource(audioRef.current);
-    source.connect(node);
-    node.connect(ctx.destination);
-    
-    audioCtxRef.current = ctx;
-    setAnalyser(node);
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      const ctx = new AudioCtx();
+      const node = ctx.createAnalyser();
+      node.fftSize = 256;
+      
+      const source = ctx.createMediaElementSource(audioRef.current);
+      source.connect(node);
+      node.connect(ctx.destination);
+      
+      audioCtxRef.current = ctx;
+      setAnalyser(node);
+    } catch (e) {
+      // Audio context might be restricted until user gesture, though we trigger on click
+      console.warn("Visualizer context failed to init", e);
+    }
   };
 
   const playTrack = (track: Track) => {
-    initAudioCtx();
     setCurrentTrack(track);
     setIsPlaying(true);
-    if (audioRef.current) {
-      audioRef.current.src = track.audioUrl;
-      audioRef.current.play().catch(console.error);
+    
+    // Local playback logic
+    if (track.provider === 'local' && track.audioUrl) {
+      initAudioCtx();
+      if (audioRef.current) {
+        audioRef.current.src = track.audioUrl;
+        audioRef.current.play().catch(console.error);
+      }
+    } else {
+      // Pause local audio if playing something from external providers
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
     }
   };
 
   const togglePlay = () => {
-    if (!audioRef.current) return;
-    if (isPlaying) {
-      audioRef.current.pause();
-    } else {
-      audioRef.current.play().catch(console.error);
+    if (currentTrack?.provider === 'local' && audioRef.current) {
+      if (isPlaying) {
+        audioRef.current.pause();
+      } else {
+        audioRef.current.play().catch(console.error);
+      }
     }
     setIsPlaying(!isPlaying);
   };
@@ -112,7 +130,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       setVolume
     }}>
       {children}
-      <audio ref={audioRef} className="hidden" />
+      <audio ref={audioRef} className="hidden" crossOrigin="anonymous" />
     </AudioContext.Provider>
   );
 }
