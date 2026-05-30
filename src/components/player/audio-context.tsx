@@ -3,6 +3,8 @@
 
 import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
 import { Song } from '@/app/lib/music-types';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 type AudioContextType = {
   currentSong: Song | null;
@@ -75,26 +77,55 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   };
 
   const playSong = (song: Song) => {
-    console.log("KIKU AUDIT: Starting playback for song", song.id);
-    console.log("KIKU AUDIT: Audio URL from Firestore", song.audioUrl);
-    
+    if (!song.audioUrl) {
+      console.error("KIKU AUDIT: Cannot play song without URL", song);
+      return;
+    }
+
     setCurrentSong(song);
-    setIsPlaying(true);
     
-    initAudioCtx();
     if (audioRef.current) {
-      // Explicitly update src and log the assigned value
-      audioRef.current.src = song.audioUrl;
-      console.log("KIKU AUDIT: HTMLAudioElement.src assigned", audioRef.current.src);
-      
-      audioRef.current.play().catch(err => {
-        console.error("KIKU AUDIT: Playback failed!", {
-          errorName: err.name,
-          errorMessage: err.message,
-          srcAtFailure: audioRef.current?.src,
-          songData: song
-        });
-      });
+      try {
+        // 1. Stop current
+        audioRef.current.pause();
+        
+        // 2. Set new source
+        audioRef.current.src = song.audioUrl;
+        
+        // 3. Force browser to load the new resource metadata
+        audioRef.current.load();
+        
+        // 4. Init visualizer if needed
+        initAudioCtx();
+
+        // 5. Attempt playback
+        const playPromise = audioRef.current.play();
+        
+        if (playPromise !== undefined) {
+          playPromise
+            .then(() => {
+              setIsPlaying(true);
+            })
+            .catch(err => {
+              setIsPlaying(false);
+              // Surface the error to the dev listener
+              errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: `audio-playback/${song.id}`,
+                operation: 'get',
+              }));
+              
+              console.error("KIKU AUDIT: Playback failed!", {
+                errorName: err.name,
+                errorMessage: err.message,
+                srcAtFailure: song.audioUrl,
+                songId: song.id
+              });
+            });
+        }
+      } catch (syncErr) {
+        setIsPlaying(false);
+        console.error("KIKU AUDIT: Sync error in playSong", syncErr);
+      }
     }
   };
 
@@ -103,12 +134,15 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     
     if (isPlaying) {
       audioRef.current.pause();
+      setIsPlaying(false);
     } else {
-      audioRef.current.play().catch(err => {
-        console.error("KIKU AUDIT: Toggle play failed!", err);
-      });
+      audioRef.current.play()
+        .then(() => setIsPlaying(true))
+        .catch(err => {
+          console.error("KIKU AUDIT: Toggle play failed!", err);
+          setIsPlaying(false);
+        });
     }
-    setIsPlaying(!isPlaying);
   };
 
   const seek = (time: number) => {

@@ -71,17 +71,18 @@ export default function UploadPage() {
     try {
       const songId = `song-${Date.now()}`;
       
-      // 1. Upload Audio File with proper MIME type metadata
+      // 1. Upload Audio File with explicit MIME type metadata
       const audioStorageRef = ref(storage, `audio/${user.uid}/${songId}-${audioFile.name}`);
-      const audioMetadata = { contentType: audioFile.type };
+      // Fallback to audio/mpeg if type is undetectable to prevent NotSupportedError
+      const audioMetadata = { contentType: audioFile.type || 'audio/mpeg' };
       const audioSnapshot = await uploadBytes(audioStorageRef, audioFile, audioMetadata);
       const audioUrl = await getDownloadURL(audioSnapshot.ref);
 
-      // 2. Upload Cover Image with proper MIME type metadata
+      // 2. Upload Cover Image with explicit MIME type metadata
       let coverUrl = `https://picsum.photos/seed/${songId}/400/400`;
       if (coverFile) {
         const coverStorageRef = ref(storage, `covers/${user.uid}/${songId}-${coverFile.name}`);
-        const coverMetadata = { contentType: coverFile.type };
+        const coverMetadata = { contentType: coverFile.type || 'image/jpeg' };
         const coverSnapshot = await uploadBytes(coverStorageRef, coverFile, coverMetadata);
         coverUrl = await getDownloadURL(coverSnapshot.ref);
       }
@@ -119,7 +120,7 @@ export default function UploadPage() {
         description: err.message || "An error occurred during upload."
       });
       errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: `songs/new`,
+        path: `songs/${title}`,
         operation: 'create',
       }));
     }
