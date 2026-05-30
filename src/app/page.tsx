@@ -8,6 +8,7 @@ import { KikuLogo } from '@/components/kiku-logo';
 import { useAudio } from '@/components/player/audio-context';
 import { Song } from '@/app/lib/music-types';
 import Image from 'next/image';
+import Link from 'next/link';
 
 const MOCK_TRENDING: Song[] = [
   {
@@ -110,9 +111,11 @@ export default function HomePage() {
         <section className="bg-primary/5 border border-primary/20 rounded-[3rem] p-8 space-y-4">
           <h4 className="text-2xl font-black italic uppercase tracking-tighter">Artist Platform</h4>
           <p className="text-sm text-muted-foreground leading-relaxed">Join the next generation of independent artists. Upload your music, grow your audience, and keep 100% control of your identity.</p>
-          <button className="h-12 px-8 rounded-2xl kiku-gradient font-bold uppercase text-xs tracking-widest shadow-lg shadow-primary/20">
-            Start Uploading
-          </button>
+          <Link href="/upload">
+            <button className="h-12 px-8 rounded-2xl kiku-gradient font-bold uppercase text-xs tracking-widest shadow-lg shadow-primary/20">
+              Start Uploading
+            </button>
+          </Link>
         </section>
 
         <section className="bg-card border border-white/5 rounded-[3rem] p-8 flex flex-col justify-center text-center space-y-4">
