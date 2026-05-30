@@ -61,6 +61,9 @@ export default function ProfilePage() {
     );
   }
 
+  // Fallback chain for display name: Firestore Profile -> Firebase Auth User -> Firestore Username -> Placeholder
+  const displayName = profile?.displayName || user.displayName || profile?.username || "Discovery Agent";
+
   return (
     <div className="p-6 pt-12 max-w-2xl mx-auto space-y-10 pb-40">
       {/* Profile Header */}
@@ -68,7 +71,7 @@ export default function ProfilePage() {
         <div className="relative group">
           <Avatar className="w-32 h-32 border-4 border-card rounded-[2.5rem] shadow-2xl">
             <AvatarImage src={profile?.avatarUrl || `https://picsum.photos/seed/${user.uid}/400/400`} />
-            <AvatarFallback className="bg-primary text-3xl font-black italic">{profile?.username?.[0] || 'U'}</AvatarFallback>
+            <AvatarFallback className="bg-primary text-3xl font-black italic">{displayName[0] || 'U'}</AvatarFallback>
           </Avatar>
           <button className="absolute bottom-0 right-0 bg-primary p-2 rounded-2xl border-4 border-background group-hover:scale-110 transition-transform">
             <Edit2 className="w-4 h-4 text-white" />
@@ -76,10 +79,10 @@ export default function ProfilePage() {
         </div>
         
         <div className="text-center space-y-2">
-          <h1 className="text-3xl font-black uppercase italic tracking-tighter">{profile?.displayName || profile?.username || "Discovery Agent"}</h1>
+          <h1 className="text-3xl font-black uppercase italic tracking-tighter">{displayName}</h1>
           <p className="text-sm text-muted-foreground flex items-center justify-center space-x-2">
             <Globe className="w-3 h-3" />
-            <span>{profile?.email}</span>
+            <span>{profile?.email || user.email}</span>
             {user.isAnonymous && <Badge variant="secondary" className="text-[8px] uppercase">Guest</Badge>}
           </p>
         </div>

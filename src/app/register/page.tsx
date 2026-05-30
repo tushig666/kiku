@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState } from 'react';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { setDoc, doc, serverTimestamp } from 'firebase/firestore';
 import { useAuth, useFirestore } from '@/firebase';
 import { useRouter } from 'next/navigation';
@@ -33,9 +33,12 @@ export default function RegisterPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
+      // Sync display name to Firebase Auth profile for immediate access
+      await updateProfile(user, { displayName: username });
+
       const profileData = {
         uid: user.uid,
-        username: username || user.email?.split('@')[0],
+        username: username,
         displayName: username,
         email: user.email,
         createdAt: serverTimestamp(),
