@@ -2,6 +2,12 @@
 {
   "placeholderImages": [
     {
+      "id": "logo",
+      "description": "NeoKiku Bubbly Blue Logo",
+      "imageUrl": "https://picsum.photos/seed/kikulogo/400/120",
+      "imageHint": "bubbly blue text"
+    },
+    {
       "id": "album-1",
       "description": "Abstract neon wave art",
       "imageUrl": "https://picsum.photos/seed/kiku1/400/400",
