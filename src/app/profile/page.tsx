@@ -12,7 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { 
   Settings, LogOut, Shield, Music, Globe, Clock, 
-  ChevronRight, Heart, Trash2, Edit2
+  ChevronRight, Heart, Trash2, Edit2, User as UserIcon
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -61,8 +61,9 @@ export default function ProfilePage() {
     );
   }
 
-  // Fallback chain for display name: Firestore Profile -> Firebase Auth User -> Firestore Username -> Placeholder
-  const displayName = profile?.displayName || user.displayName || profile?.username || "Discovery Agent";
+  // Fallback chain: Firestore Profile Name -> Auth Display Name -> Firestore Username -> Email Prefix -> "User"
+  const displayName = profile?.displayName || user.displayName || profile?.username || user.email?.split('@')[0] || "User";
+  const initial = displayName.charAt(0).toUpperCase();
 
   return (
     <div className="p-6 pt-12 max-w-2xl mx-auto space-y-10 pb-40">
@@ -70,8 +71,10 @@ export default function ProfilePage() {
       <header className="flex flex-col items-center space-y-6">
         <div className="relative group">
           <Avatar className="w-32 h-32 border-4 border-card rounded-[2.5rem] shadow-2xl">
-            <AvatarImage src={profile?.avatarUrl || `https://picsum.photos/seed/${user.uid}/400/400`} />
-            <AvatarFallback className="bg-primary text-3xl font-black italic">{displayName[0] || 'U'}</AvatarFallback>
+            {profile?.avatarUrl && <AvatarImage src={profile.avatarUrl} alt={displayName} />}
+            <AvatarFallback className="bg-secondary text-3xl font-black italic text-muted-foreground">
+              {initial || <UserIcon className="w-12 h-12" />}
+            </AvatarFallback>
           </Avatar>
           <button className="absolute bottom-0 right-0 bg-primary p-2 rounded-2xl border-4 border-background group-hover:scale-110 transition-transform">
             <Edit2 className="w-4 h-4 text-white" />
@@ -123,12 +126,16 @@ export default function ProfilePage() {
           
           <div className="p-6 space-y-3">
              <div className="flex flex-wrap gap-2">
-               {(profile?.favoriteGenres || ["Hip-Hop", "Lo-Fi", "Techno"]).map((genre: string) => (
+               {(profile?.favoriteGenres && profile.favoriteGenres.length > 0) ? profile.favoriteGenres.map((genre: string) => (
                  <Badge key={genre} variant="outline" className="px-3 py-1 rounded-full border-white/10 bg-black/40 text-[10px] uppercase font-bold">
                    {genre}
                  </Badge>
+               )) : ["Hip-Hop", "Lo-Fi", "Techno"].map((genre: string) => (
+                 <Badge key={genre} variant="outline" className="px-3 py-1 rounded-full border-white/10 bg-black/40 text-[10px] uppercase font-bold opacity-50">
+                   {genre}
+                 </Badge>
                ))}
-               <button className="text-[10px] font-bold text-primary uppercase">+ Add Genre</button>
+               <button className="text-[10px] font-bold text-primary uppercase ml-2">+ Add Genre</button>
              </div>
           </div>
         </Card>
