@@ -3,7 +3,7 @@
 
 import React, { useState, useRef } from 'react';
 import { useUser, useFirestore, useFirebase } from '@/firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -71,16 +71,18 @@ export default function UploadPage() {
     try {
       const songId = `song-${Date.now()}`;
       
-      // 1. Upload Audio File
+      // 1. Upload Audio File with proper MIME type metadata
       const audioStorageRef = ref(storage, `audio/${user.uid}/${songId}-${audioFile.name}`);
-      const audioSnapshot = await uploadBytes(audioStorageRef, audioFile);
+      const audioMetadata = { contentType: audioFile.type };
+      const audioSnapshot = await uploadBytes(audioStorageRef, audioFile, audioMetadata);
       const audioUrl = await getDownloadURL(audioSnapshot.ref);
 
-      // 2. Upload Cover Image if present, else use default
+      // 2. Upload Cover Image with proper MIME type metadata
       let coverUrl = `https://picsum.photos/seed/${songId}/400/400`;
       if (coverFile) {
         const coverStorageRef = ref(storage, `covers/${user.uid}/${songId}-${coverFile.name}`);
-        const coverSnapshot = await uploadBytes(coverStorageRef, coverFile);
+        const coverMetadata = { contentType: coverFile.type };
+        const coverSnapshot = await uploadBytes(coverStorageRef, coverFile, coverMetadata);
         coverUrl = await getDownloadURL(coverSnapshot.ref);
       }
 
@@ -94,7 +96,7 @@ export default function UploadPage() {
         audioUrl: audioUrl,
         playCount: 0,
         likeCount: 0,
-        createdAt: new Date().toISOString()
+        createdAt: serverTimestamp()
       };
 
       const songRef = doc(db, 'songs', songId);
@@ -109,6 +111,7 @@ export default function UploadPage() {
       setTimeout(() => router.push('/library'), 2000);
 
     } catch (err: any) {
+      console.error("Upload error:", err);
       setIsUploading(false);
       toast({
         variant: "destructive",

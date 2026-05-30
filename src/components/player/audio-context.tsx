@@ -75,13 +75,26 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   };
 
   const playSong = (song: Song) => {
+    console.log("KIKU AUDIT: Starting playback for song", song.id);
+    console.log("KIKU AUDIT: Audio URL from Firestore", song.audioUrl);
+    
     setCurrentSong(song);
     setIsPlaying(true);
     
     initAudioCtx();
     if (audioRef.current) {
+      // Explicitly update src and log the assigned value
       audioRef.current.src = song.audioUrl;
-      audioRef.current.play().catch(console.error);
+      console.log("KIKU AUDIT: HTMLAudioElement.src assigned", audioRef.current.src);
+      
+      audioRef.current.play().catch(err => {
+        console.error("KIKU AUDIT: Playback failed!", {
+          errorName: err.name,
+          errorMessage: err.message,
+          srcAtFailure: audioRef.current?.src,
+          songData: song
+        });
+      });
     }
   };
 
@@ -91,7 +104,9 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     if (isPlaying) {
       audioRef.current.pause();
     } else {
-      audioRef.current.play().catch(console.error);
+      audioRef.current.play().catch(err => {
+        console.error("KIKU AUDIT: Toggle play failed!", err);
+      });
     }
     setIsPlaying(!isPlaying);
   };
