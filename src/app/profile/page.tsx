@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useMemo, useState } from 'react';
@@ -11,6 +12,9 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
 import {
   Dialog,
   DialogContent,
@@ -52,6 +56,7 @@ export default function ProfilePage() {
   const [editBio, setEditBio] = useState('');
   const [editAvatarUrl, setEditAvatarUrl] = useState('');
   const [isEditing, setIsEditing] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const userRef = useMemo(() => user ? doc(db, 'users', user.uid) : null, [db, user]);
   const { data: profile, loading: profileLoading } = useDoc(userRef);
@@ -83,12 +88,23 @@ export default function ProfilePage() {
         toast({ title: "Profile Updated", description: "Your details have been saved." });
       })
       .catch(async (err) => {
-        const permissionError = new FirestorePermissionError({
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: userRef.path,
           operation: 'write',
           requestResourceData: updates,
-        });
-        errorEmitter.emit('permission-error', permissionError);
+        }));
+      });
+  };
+
+  const handleUpdateSettings = (updates: any) => {
+    if (!userRef) return;
+    setDoc(userRef, { ...updates, updatedAt: serverTimestamp() }, { merge: true })
+      .catch(async () => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ 
+          path: userRef.path, 
+          operation: 'write',
+          requestResourceData: updates
+        }));
       });
   };
 
@@ -303,11 +319,56 @@ export default function ProfilePage() {
       <section className="space-y-4">
         <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground px-1">Account & Security</h3>
         <Card className="bg-card border-white/5 rounded-3xl overflow-hidden divide-y divide-white/5">
-          <button className="w-full p-5 flex items-center space-x-4 hover:bg-white/5 transition-colors">
-            <Settings className="w-5 h-5 text-muted-foreground" />
-            <span className="flex-1 text-left font-medium">Settings & Privacy</span>
-            <ChevronRight className="w-4 h-4 text-muted-foreground" />
-          </button>
+          <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
+            <DialogTrigger asChild>
+              <button className="w-full p-5 flex items-center space-x-4 hover:bg-white/5 transition-colors text-left">
+                <Settings className="w-5 h-5 text-muted-foreground" />
+                <span className="flex-1 font-medium">Settings & Privacy</span>
+                <ChevronRight className="w-4 h-4 text-muted-foreground" />
+              </button>
+            </DialogTrigger>
+            <DialogContent className="bg-card border-white/5 rounded-[2rem] text-foreground sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle className="text-xl font-black uppercase italic tracking-tighter">Settings & Privacy</DialogTitle>
+                <DialogDescription className="text-muted-foreground">Manage your Kiku experience and privacy.</DialogDescription>
+              </DialogHeader>
+              <div className="space-y-6 py-4">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label className="text-sm font-bold uppercase tracking-widest">Public Profile</Label>
+                    <p className="text-xs text-muted-foreground">Allow others to find your discovery stats.</p>
+                  </div>
+                  <Switch 
+                    checked={profile?.isPublic !== false} 
+                    onCheckedChange={(checked) => handleUpdateSettings({ isPublic: checked })}
+                  />
+                </div>
+
+                <Separator className="bg-white/10" />
+
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Language Preference</Label>
+                  <Input 
+                    defaultValue={profile?.language || "English"} 
+                    onChange={(e) => handleUpdateSettings({ language: e.target.value })}
+                    className="bg-black/40 border-white/5 rounded-xl h-12" 
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Country / Region</Label>
+                  <Input 
+                    defaultValue={profile?.country || "Earth"} 
+                    onChange={(e) => handleUpdateSettings({ country: e.target.value })}
+                    className="bg-black/40 border-white/5 rounded-xl h-12" 
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button onClick={() => setIsSettingsOpen(false)} className="w-full h-12 rounded-xl kiku-gradient font-bold">Done</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
           
           <button onClick={handleSignOut} className="w-full p-5 flex items-center space-x-4 hover:bg-white/5 transition-colors text-destructive">
             <LogOut className="w-5 h-5" />
