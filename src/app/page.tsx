@@ -1,15 +1,10 @@
-
 "use client";
 
 import React, { useState } from 'react';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Search, Youtube, Music, Download, Globe, Play, Heart } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { Search, Youtube, Music, Globe } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useAudio, type Track } from '@/components/player/audio-context';
 import { KikuLogo } from '@/components/kiku-logo';
-import Image from 'next/image';
 
 const RECOMMENDED_SOURCES = [
   { name: 'YouTube', icon: Youtube, color: 'text-red-500' },
@@ -17,49 +12,9 @@ const RECOMMENDED_SOURCES = [
   { name: 'Collections', icon: Music, color: 'text-primary' },
 ];
 
-const TRENDING_DISCOVERY: Track[] = [
-  {
-    id: 'yt-1',
-    title: 'Lofi Girl - chill lofi hip hop beats',
-    artist: 'Lofi Girl',
-    coverUrl: 'https://picsum.photos/seed/lofi1/400/400',
-    provider: 'youtube',
-    providerId: 'jfKfPfyJRdk',
-  },
-  {
-    id: 'sc-1',
-    title: 'Pure Ambient Textures',
-    artist: 'Abyssal Void',
-    coverUrl: 'https://picsum.photos/seed/ambient1/400/400',
-    provider: 'soundcloud',
-    providerId: '12345678', // Example ID
-  },
-  {
-    id: 'yt-2',
-    title: 'Nightwalk in Tokyo - 4K ASMR',
-    artist: 'Virtual Explorer',
-    coverUrl: 'https://picsum.photos/seed/tokyo/400/400',
-    provider: 'youtube',
-    providerId: 'v64m_ZpWcPQ',
-  }
-];
-
 export default function SearchPage() {
   const [query, setQuery] = useState('');
-  const [isDownloading, setIsDownloading] = useState<string | null>(null);
   const { toast } = useToast();
-  const { playTrack } = useAudio();
-
-  const handleDownload = (trackId: string) => {
-    setIsDownloading(trackId);
-    setTimeout(() => {
-      setIsDownloading(null);
-      toast({
-        title: "Metadata Saved",
-        description: "Track reference saved to your Kiku library.",
-      });
-    }, 1500);
-  };
 
   const handleSourceClick = (name: string) => {
     toast({
@@ -97,56 +52,6 @@ export default function SearchPage() {
               <source.icon className={`w-8 h-8 ${source.color} group-hover:scale-110 transition-transform`} />
               <span className="text-[10px] font-bold uppercase text-muted-foreground group-hover:text-primary">{source.name}</span>
             </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="space-y-6">
-        <div className="flex items-center justify-between px-1">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Trending Discovery</h3>
-          <Badge variant="secondary" className="bg-primary/10 text-primary hover:bg-primary/20 cursor-pointer">Live Feed</Badge>
-        </div>
-
-        <div className="space-y-3">
-          {TRENDING_DISCOVERY.map((track) => (
-            <div 
-              key={track.id} 
-              className="flex items-center p-3 rounded-2xl bg-card/40 border border-white/5 hover:bg-card hover:border-white/10 transition-all group cursor-pointer"
-              onClick={() => playTrack(track)}
-            >
-              <div className="relative w-16 h-16 rounded-xl overflow-hidden mr-4">
-                <Image src={track.coverUrl} alt={track.title} fill className="object-cover" />
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                   <Play className="w-6 h-6 text-white fill-current" />
-                </div>
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center space-x-1.5 mb-0.5">
-                  <span className="text-[10px] font-black uppercase italic text-primary">{track.provider}</span>
-                  <div className="w-1 h-1 rounded-full bg-white/20" />
-                  <span className="text-[10px] font-bold text-muted-foreground">4.2k Active</span>
-                </div>
-                <h4 className="font-bold truncate text-lg group-hover:text-primary transition-colors">{track.title}</h4>
-                <p className="text-sm text-muted-foreground">{track.artist}</p>
-              </div>
-              <div className="flex flex-col items-center space-y-1">
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  className="rounded-full hover:bg-primary/20 text-primary h-10 w-10"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDownload(track.id);
-                  }}
-                >
-                  {isDownloading === track.id ? (
-                    <div className="animate-spin rounded-full h-5 w-5 border-2 border-primary border-t-transparent" />
-                  ) : (
-                    <Heart className="w-5 h-5 group-hover:fill-current" />
-                  )}
-                </Button>
-              </div>
-            </div>
           ))}
         </div>
       </section>
