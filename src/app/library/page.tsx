@@ -8,6 +8,7 @@ import { Heart, Plus, Sparkles, MoreVertical, Play, Clock, Share2 } from 'lucide
 import { useAudio } from '@/components/player/audio-context';
 import { generatePlaylistTitleDescription } from '@/ai/flows/generate-playlist-title-description';
 import { useToast } from '@/hooks/use-toast';
+import { KikuLogo } from '@/components/kiku-logo';
 import Image from 'next/image';
 
 const MY_TRACKS: any[] = [];
@@ -46,7 +47,7 @@ export default function LibraryPage() {
   return (
     <div className="p-6 pt-12 max-w-2xl mx-auto space-y-10">
       <header className="flex items-center justify-between">
-        <h1 className="text-4xl font-extrabold tracking-tight">Your Library</h1>
+        <KikuLogo className="h-10 w-auto" />
         <Button variant="ghost" size="icon" className="rounded-full bg-card">
           <Plus className="w-6 h-6" />
         </Button>

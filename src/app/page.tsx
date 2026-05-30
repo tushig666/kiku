@@ -8,6 +8,7 @@ import { Search, Youtube, Music, Download, Globe } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { useAudio } from '@/components/player/audio-context';
+import { KikuLogo } from '@/components/kiku-logo';
 import Image from 'next/image';
 
 const RECOMMENDED_SOURCES = [
@@ -35,14 +36,10 @@ export default function SearchPage() {
     }, 2000);
   };
 
-  const handleSourceClick = (url: string) => {
-    window.open(url, '_blank');
-  };
-
   return (
     <div className="p-6 pt-12 max-w-2xl mx-auto space-y-10">
-      <header className="space-y-4">
-        <h1 className="text-4xl font-extrabold tracking-tight">KIKU</h1>
+      <header className="space-y-6">
+        <KikuLogo className="h-16 w-auto" />
         <div className="relative group">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
           <Input 
@@ -61,11 +58,13 @@ export default function SearchPage() {
             <Button 
               key={source.name} 
               variant="outline" 
+              asChild
               className="flex flex-col h-24 rounded-2xl bg-card border-white/5 space-y-2 hover:border-primary/50 group"
-              onClick={() => handleSourceClick(source.url)}
             >
-              <source.icon className={`w-8 h-8 ${source.color}`} />
-              <span className="text-[10px] font-bold uppercase group-hover:text-primary">{source.name}</span>
+              <a href={source.url} target="_blank" rel="noopener noreferrer">
+                <source.icon className={`w-8 h-8 ${source.color}`} />
+                <span className="text-[10px] font-bold uppercase group-hover:text-primary">{source.name}</span>
+              </a>
             </Button>
           ))}
         </div>
@@ -129,10 +128,10 @@ export default function SearchPage() {
           </div>
         </div>
         <Button 
+          asChild
           className="w-full mt-6 h-12 bg-white text-black hover:bg-white/90 font-bold rounded-xl"
-          onClick={() => window.open('https://www.youtube.com', '_blank')}
         >
-          Open Web Interface
+          <a href="https://www.youtube.com" target="_blank" rel="noopener noreferrer">Open Web Interface</a>
         </Button>
       </section>
     </div>
