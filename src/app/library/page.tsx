@@ -10,11 +10,7 @@ import { generatePlaylistTitleDescription } from '@/ai/flows/generate-playlist-t
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
 
-const MY_TRACKS = [
-  { id: '1', title: 'Cyberpunk Drive', artist: 'NeoKiku', coverUrl: 'https://picsum.photos/seed/k1/200/200', audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3' },
-  { id: '2', title: 'Night City Lights', artist: 'Synthetic Soul', coverUrl: 'https://picsum.photos/seed/k2/200/200', audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3' },
-  { id: '3', title: 'Deep Void', artist: 'Abyssal', coverUrl: 'https://picsum.photos/seed/k3/200/200', audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3' },
-];
+const MY_TRACKS: any[] = [];
 
 export default function LibraryPage() {
   const { playTrack } = useAudio();
@@ -23,6 +19,14 @@ export default function LibraryPage() {
   const [playlistInfo, setPlaylistInfo] = useState({ title: 'My Favorites', description: 'Curated locally on your device.' });
 
   const handleAICurate = async () => {
+    if (MY_TRACKS.length === 0) {
+      toast({
+        variant: "destructive",
+        title: "No tracks found",
+        description: "Add some tracks to your library first.",
+      });
+      return;
+    }
     setCurating(true);
     try {
       const tracks = MY_TRACKS.map(t => ({ title: t.title, artist: t.artist }));
@@ -67,7 +71,7 @@ export default function LibraryPage() {
           </div>
           <p className="text-white/80 font-medium max-w-sm line-clamp-2">{playlistInfo.description}</p>
           <div className="flex items-center space-x-4 pt-2">
-            <Button className="rounded-full bg-white text-black hover:bg-white/90 h-12 px-8 font-bold">
+            <Button className="rounded-full bg-white text-black hover:bg-white/90 h-12 px-8 font-bold" disabled={MY_TRACKS.length === 0}>
               <Play className="w-5 h-5 fill-current mr-2" /> Play All
             </Button>
             <Button variant="ghost" size="icon" className="rounded-full bg-black/20 text-white border border-white/10">
@@ -86,26 +90,32 @@ export default function LibraryPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-1">
-          {MY_TRACKS.map((track) => (
-            <div 
-              key={track.id} 
-              className="flex items-center p-3 rounded-2xl hover:bg-card/50 transition-all group cursor-pointer"
-              onClick={() => playTrack(track)}
-            >
-              <div className="relative w-12 h-12 rounded-lg overflow-hidden mr-4">
-                <Image src={track.coverUrl} alt={track.title} fill className="object-cover" />
+        {MY_TRACKS.length > 0 ? (
+          <div className="grid grid-cols-1 gap-1">
+            {MY_TRACKS.map((track) => (
+              <div 
+                key={track.id} 
+                className="flex items-center p-3 rounded-2xl hover:bg-card/50 transition-all group cursor-pointer"
+                onClick={() => playTrack(track)}
+              >
+                <div className="relative w-12 h-12 rounded-lg overflow-hidden mr-4">
+                  <Image src={track.coverUrl} alt={track.title} fill className="object-cover" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h4 className="font-bold truncate text-base">{track.title}</h4>
+                  <p className="text-xs text-primary font-medium">{track.artist}</p>
+                </div>
+                <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 transition-opacity">
+                  <MoreVertical className="w-5 h-5 text-muted-foreground" />
+                </Button>
               </div>
-              <div className="flex-1 min-w-0">
-                <h4 className="font-bold truncate text-base">{track.title}</h4>
-                <p className="text-xs text-primary font-medium">{track.artist}</p>
-              </div>
-              <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 transition-opacity">
-                <MoreVertical className="w-5 h-5 text-muted-foreground" />
-              </Button>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-10 bg-card/20 rounded-3xl border border-dashed border-white/5">
+            <p className="text-sm text-muted-foreground">Your library is currently empty.</p>
+          </div>
+        )}
       </section>
 
       <section className="space-y-6">

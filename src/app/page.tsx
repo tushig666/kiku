@@ -4,23 +4,19 @@
 import React, { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, Youtube, Music, Download, CheckCircle2, Globe } from 'lucide-react';
+import { Search, Youtube, Music, Download, Globe } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { useAudio } from '@/components/player/audio-context';
 import Image from 'next/image';
 
 const RECOMMENDED_SOURCES = [
-  { name: 'YouTube', icon: Youtube, color: 'text-red-500' },
-  { name: 'SoundCloud', icon: Globe, color: 'text-orange-500' },
-  { name: 'Spotify Import', icon: Music, color: 'text-green-500' },
+  { name: 'YouTube', icon: Youtube, color: 'text-red-500', url: 'https://www.youtube.com' },
+  { name: 'SoundCloud', icon: Globe, color: 'text-orange-500', url: 'https://www.soundcloud.com' },
+  { name: 'Spotify Import', icon: Music, color: 'text-green-500', url: 'https://www.spotify.com' },
 ];
 
-const SEARCH_RESULTS = [
-  { id: '1', title: 'Cyberpunk Drive', artist: 'NeoKiku', coverUrl: 'https://picsum.photos/seed/k1/200/200', audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3' },
-  { id: '2', title: 'Night City Lights', artist: 'Synthetic Soul', coverUrl: 'https://picsum.photos/seed/k2/200/200', audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3' },
-  { id: '3', title: 'Deep Void', artist: 'Abyssal', coverUrl: 'https://picsum.photos/seed/k3/200/200', audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3' },
-];
+const SEARCH_RESULTS: any[] = [];
 
 export default function SearchPage() {
   const [query, setQuery] = useState('');
@@ -37,6 +33,10 @@ export default function SearchPage() {
         description: "Track saved to local storage for offline playback.",
       });
     }, 2000);
+  };
+
+  const handleSourceClick = (url: string) => {
+    window.open(url, '_blank');
   };
 
   return (
@@ -58,7 +58,12 @@ export default function SearchPage() {
         <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Quick Sources</h3>
         <div className="grid grid-cols-3 gap-4">
           {RECOMMENDED_SOURCES.map((source) => (
-            <Button key={source.name} variant="outline" className="flex flex-col h-24 rounded-2xl bg-card border-white/5 space-y-2 hover:border-primary/50 group">
+            <Button 
+              key={source.name} 
+              variant="outline" 
+              className="flex flex-col h-24 rounded-2xl bg-card border-white/5 space-y-2 hover:border-primary/50 group"
+              onClick={() => handleSourceClick(source.url)}
+            >
               <source.icon className={`w-8 h-8 ${source.color}`} />
               <span className="text-[10px] font-bold uppercase group-hover:text-primary">{source.name}</span>
             </Button>
@@ -72,38 +77,44 @@ export default function SearchPage() {
           <Badge variant="secondary" className="bg-primary/10 text-primary hover:bg-primary/20 cursor-pointer">View All</Badge>
         </div>
 
-        <div className="space-y-3">
-          {SEARCH_RESULTS.map((track) => (
-            <div 
-              key={track.id} 
-              className="flex items-center p-3 rounded-2xl bg-card/40 border border-white/5 hover:bg-card hover:border-white/10 transition-all group cursor-pointer"
-              onClick={() => playTrack(track)}
-            >
-              <div className="relative w-14 h-14 rounded-xl overflow-hidden mr-4">
-                <Image src={track.coverUrl} alt={track.title} fill className="object-cover" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h4 className="font-bold truncate text-lg">{track.title}</h4>
-                <p className="text-sm text-muted-foreground">{track.artist}</p>
-              </div>
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="rounded-full hover:bg-primary/20 text-primary"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleDownload(track.id);
-                }}
+        {SEARCH_RESULTS.length > 0 ? (
+          <div className="space-y-3">
+            {SEARCH_RESULTS.map((track) => (
+              <div 
+                key={track.id} 
+                className="flex items-center p-3 rounded-2xl bg-card/40 border border-white/5 hover:bg-card hover:border-white/10 transition-all group cursor-pointer"
+                onClick={() => playTrack(track)}
               >
-                {isDownloading === track.id ? (
-                  <div className="animate-spin rounded-full h-5 w-5 border-2 border-primary border-t-transparent" />
-                ) : (
-                  <Download className="w-5 h-5" />
-                )}
-              </Button>
-            </div>
-          ))}
-        </div>
+                <div className="relative w-14 h-14 rounded-xl overflow-hidden mr-4">
+                  <Image src={track.coverUrl} alt={track.title} fill className="object-cover" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h4 className="font-bold truncate text-lg">{track.title}</h4>
+                  <p className="text-sm text-muted-foreground">{track.artist}</p>
+                </div>
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="rounded-full hover:bg-primary/20 text-primary"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDownload(track.id);
+                  }}
+                >
+                  {isDownloading === track.id ? (
+                    <div className="animate-spin rounded-full h-5 w-5 border-2 border-primary border-t-transparent" />
+                  ) : (
+                    <Download className="w-5 h-5" />
+                  )}
+                </Button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-20 bg-card/20 rounded-3xl border border-dashed border-white/5">
+            <p className="text-muted-foreground">Search for a track to start discovering.</p>
+          </div>
+        )}
       </section>
 
       <section className="bg-primary/5 border border-primary/20 rounded-3xl p-6 relative overflow-hidden group">
@@ -117,7 +128,10 @@ export default function SearchPage() {
             <p className="text-sm text-muted-foreground">Browse YouTube natively and KIKU will inject a Download button automatically.</p>
           </div>
         </div>
-        <Button className="w-full mt-6 h-12 bg-white text-black hover:bg-white/90 font-bold rounded-xl">
+        <Button 
+          className="w-full mt-6 h-12 bg-white text-black hover:bg-white/90 font-bold rounded-xl"
+          onClick={() => window.open('https://www.youtube.com', '_blank')}
+        >
           Open Web Interface
         </Button>
       </section>
