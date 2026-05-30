@@ -96,10 +96,6 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     console.log("TRACK_OBJECT", song);
     console.log("TRACK_KEYS", Object.keys(song));
     console.log("TRACK_AUDIO_URL", song.audioUrl);
-    // @ts-ignore
-    console.log("TRACK_URL (potential mismatch)", song.url);
-    // @ts-ignore
-    console.log("TRACK_FILE_URL (potential mismatch)", song.fileUrl);
 
     if (!song.audioUrl) {
       console.error("CRITICAL: song.audioUrl is missing or undefined!");
@@ -107,38 +103,21 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // Network Verification Audit
-    fetch(song.audioUrl, { method: 'HEAD' })
-      .then(res => {
-        console.log("%cKIKU FORENSIC: Network Audit (HEAD)", "color: #10b981", {
-          status: res.status,
-          statusText: res.statusText,
-          contentType: res.headers.get('Content-Type'),
-          contentLength: res.headers.get('Content-Length'),
-          url: res.url
-        });
-      })
-      .catch(err => {
-        console.warn("%cKIKU FORENSIC: Network Audit FAILED (CORS likely blocking diagnostic fetch)", "color: #ef4444", err);
-      });
-
     setCurrentSong(song);
     
     if (audioRef.current) {
       const audio = audioRef.current;
-      console.log("AUDIO_SRC_BEFORE", audio.src);
       
       try {
+        console.log("%cKIKU FORENSIC: PAUSE CALLED (Internal Reset)", "color: #f59e0b", new Error().stack);
         audio.pause();
-        audio.src = song.audioUrl;
-        console.log("AUDIO_SRC_AFTER", audio.src);
         
+        audio.src = song.audioUrl;
         audio.load();
-        console.log("AUDIO_READY_STATE_POST_LOAD", audio.readyState);
-        console.log("AUDIO_NETWORK_STATE_POST_LOAD", audio.networkState);
 
         initAudioCtx();
 
+        console.log("%cKIKU FORENSIC: PLAY CALLED", "color: #10b981", new Error().stack);
         audio.play()
           .then(() => {
             setIsPlaying(true);
@@ -146,13 +125,19 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
           })
           .catch(err => {
             setIsPlaying(false);
-            console.error("%cKIKU FORENSIC: Playback Rejected", "color: #ef4444; font-weight: bold", {
-              name: err.name,
-              message: err.message,
-              errorCode: audio.error?.code,
-              errorMessage: audio.error?.message,
-              currentSrc: audio.currentSrc
-            });
+            if (err.name === 'AbortError') {
+              console.warn("%cKIKU FORENSIC: Playback Interrupted (AbortError)", "color: #f59e0b; font-weight: bold", {
+                message: err.message,
+                stack: new Error().stack
+              });
+            } else {
+              console.error("%cKIKU FORENSIC: Playback Rejected", "color: #ef4444; font-weight: bold", {
+                name: err.name,
+                message: err.message,
+                errorCode: audio.error?.code,
+                errorMessage: audio.error?.message
+              });
+            }
           });
       } catch (syncErr: any) {
         setIsPlaying(false);
@@ -166,9 +151,11 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     if (!audioRef.current || !currentSong) return;
     
     if (isPlaying) {
+      console.log("%cKIKU FORENSIC: PAUSE CALLED (togglePlay)", "color: #f59e0b", new Error().stack);
       audioRef.current.pause();
       setIsPlaying(false);
     } else {
+      console.log("%cKIKU FORENSIC: PLAY CALLED (togglePlay)", "color: #10b981", new Error().stack);
       audioRef.current.play()
         .then(() => setIsPlaying(true))
         .catch(err => {
@@ -208,7 +195,6 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       seek
     }}>
       {children}
-      {/* Visualizer needs anonymous, but this triggers CORS blocks if Storage is misconfigured */}
       <audio ref={audioRef} className="hidden" crossOrigin="anonymous" />
     </AudioContext.Provider>
   );
