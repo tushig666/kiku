@@ -1,11 +1,13 @@
 
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Input } from '@/components/ui/input';
-import { Search, TrendingUp, Music2, Star, Clock } from 'lucide-react';
+import { Search, TrendingUp, Music2, Star, Clock, Sparkles, Loader2 } from 'lucide-react';
 import { KikuLogo } from '@/components/kiku-logo';
 import { useAudio } from '@/components/player/audio-context';
+import { useFirestore, useCollection } from '@/firebase';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Song } from '@/app/lib/music-types';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -47,11 +49,19 @@ const MOCK_TRENDING: Song[] = [
 ];
 
 export default function HomePage() {
-  const [query, setQuery] = useState('');
+  const [queryStr, setQueryStr] = useState('');
   const { playSong } = useAudio();
+  const db = useFirestore();
+
+  // Fetch real latest songs from community
+  const latestSongsQuery = useMemo(() => {
+    return query(collection(db, 'songs'), orderBy('createdAt', 'desc'), limit(6));
+  }, [db]);
+
+  const { data: latestSongs, loading: latestLoading } = useCollection<Song>(latestSongsQuery);
 
   return (
-    <div className="p-6 pt-12 max-w-4xl mx-auto space-y-12">
+    <div className="p-6 pt-12 max-w-4xl mx-auto space-y-12 pb-40">
       <header className="space-y-8">
         <div className="flex justify-start">
           <KikuLogo className="h-16 w-auto" />
@@ -61,8 +71,8 @@ export default function HomePage() {
           <Input 
             placeholder="Search Kiku Artists, Songs, or Albums..." 
             className="pl-12 h-16 bg-card border-white/5 rounded-3xl text-xl focus-visible:ring-primary shadow-2xl"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            value={queryStr}
+            onChange={(e) => setQueryStr(e.target.value)}
           />
         </div>
       </header>
@@ -107,6 +117,43 @@ export default function HomePage() {
         </div>
       </section>
 
+      <section className="space-y-6">
+        <div className="flex items-center space-x-2 px-2">
+          <Sparkles className="text-accent w-5 h-5" />
+          <h3 className="text-sm font-bold uppercase tracking-widest">Community Releases</h3>
+        </div>
+
+        {latestLoading ? (
+          <div className="flex justify-center py-12">
+            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+          </div>
+        ) : latestSongs.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {latestSongs.map(song => (
+              <button 
+                key={song.id}
+                onClick={() => playSong(song)}
+                className="flex items-center p-4 bg-card border border-white/5 rounded-3xl hover:bg-white/5 transition-all text-left group"
+              >
+                <div className="relative w-16 h-16 rounded-2xl overflow-hidden mr-4">
+                  <Image src={song.coverUrl} alt={song.title} fill className="object-cover" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h4 className="font-bold truncate group-hover:text-primary transition-colors">{song.title}</h4>
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">{song.artistName}</p>
+                </div>
+                <Music2 className="w-5 h-5 text-primary opacity-0 group-hover:opacity-100 transition-opacity" />
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="p-12 text-center bg-card/20 rounded-[3rem] border border-dashed border-white/10">
+            <p className="text-sm text-muted-foreground italic">No community releases yet.</p>
+            <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest mt-2">Be the first to upload!</p>
+          </div>
+        )}
+      </section>
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <section className="bg-primary/5 border border-primary/20 rounded-[3rem] p-8 space-y-4">
           <h4 className="text-2xl font-black italic uppercase tracking-tighter">Artist Platform</h4>
@@ -126,8 +173,6 @@ export default function HomePage() {
           <p className="text-xs text-muted-foreground">Sync your favorite tracks across all devices with native high-fidelity audio.</p>
         </section>
       </div>
-      
-      <div className="h-10" />
     </div>
   );
 }
