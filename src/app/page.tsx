@@ -14,7 +14,7 @@ import Image from 'next/image';
 const RECOMMENDED_SOURCES = [
   { name: 'YouTube', icon: Youtube, color: 'text-red-500', url: 'https://www.youtube.com' },
   { name: 'SoundCloud', icon: Globe, color: 'text-orange-500', url: 'https://www.soundcloud.com' },
-  { name: 'Spotify Import', icon: Music, color: 'text-green-500', url: 'https://www.spotify.com' },
+  { name: 'Spotify', icon: Music, color: 'text-green-500', url: 'https://www.spotify.com' },
 ];
 
 const SEARCH_RESULTS: any[] = [];
@@ -39,7 +39,9 @@ export default function SearchPage() {
   return (
     <div className="p-6 pt-12 max-w-2xl mx-auto space-y-10">
       <header className="space-y-6">
-        <KikuLogo className="h-16 w-auto" />
+        <div className="flex justify-center">
+          <KikuLogo className="h-20 w-auto" />
+        </div>
         <div className="relative group">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
           <Input 
@@ -55,17 +57,16 @@ export default function SearchPage() {
         <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Quick Sources</h3>
         <div className="grid grid-cols-3 gap-4">
           {RECOMMENDED_SOURCES.map((source) => (
-            <Button 
+            <a 
               key={source.name} 
-              variant="outline" 
-              asChild
-              className="flex flex-col h-24 rounded-2xl bg-card border-white/5 space-y-2 hover:border-primary/50 group"
+              href={source.url} 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="flex flex-col h-24 rounded-2xl bg-card border border-white/5 items-center justify-center space-y-2 hover:border-primary/50 transition-all group"
             >
-              <a href={source.url} target="_blank" rel="noopener noreferrer">
-                <source.icon className={`w-8 h-8 ${source.color}`} />
-                <span className="text-[10px] font-bold uppercase group-hover:text-primary">{source.name}</span>
-              </a>
-            </Button>
+              <source.icon className={`w-8 h-8 ${source.color} group-hover:scale-110 transition-transform`} />
+              <span className="text-[10px] font-bold uppercase text-muted-foreground group-hover:text-primary">{source.name}</span>
+            </a>
           ))}
         </div>
       </section>
@@ -111,7 +112,7 @@ export default function SearchPage() {
           </div>
         ) : (
           <div className="text-center py-20 bg-card/20 rounded-3xl border border-dashed border-white/5">
-            <p className="text-muted-foreground">Search for a track to start discovering.</p>
+            <p className="text-muted-foreground">Search for a track to start discovering on NeoKiku.</p>
           </div>
         )}
       </section>
@@ -124,7 +125,7 @@ export default function SearchPage() {
           </div>
           <div className="flex-1">
             <h4 className="font-bold text-lg">In-App Browser Mode</h4>
-            <p className="text-sm text-muted-foreground">Browse YouTube natively and KIKU will inject a Download button automatically.</p>
+            <p className="text-sm text-muted-foreground">Browse YouTube natively and NeoKiku will handle discovery automatically.</p>
           </div>
         </div>
         <Button 

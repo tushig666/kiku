@@ -17,7 +17,7 @@ export default function LibraryPage() {
   const { playTrack } = useAudio();
   const { toast } = useToast();
   const [curating, setCurating] = useState(false);
-  const [playlistInfo, setPlaylistInfo] = useState({ title: 'My Favorites', description: 'Curated locally on your device.' });
+  const [playlistInfo, setPlaylistInfo] = useState({ title: 'My Library', description: 'Your offline collection on NeoKiku.' });
 
   const handleAICurate = async () => {
     if (MY_TRACKS.length === 0) {
@@ -35,7 +35,7 @@ export default function LibraryPage() {
       setPlaylistInfo(result);
       toast({
         title: "AI Curated!",
-        description: "Your playlist title and description have been updated.",
+        description: "Your library insights have been updated.",
       });
     } catch (err) {
       console.error(err);
@@ -84,7 +84,7 @@ export default function LibraryPage() {
 
       <section className="space-y-4">
         <div className="flex items-center justify-between px-2">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Recently Downloaded</h3>
+          <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Local Storage</h3>
           <div className="flex items-center space-x-2 text-muted-foreground">
              <Clock className="w-4 h-4" />
              <span className="text-xs font-bold">Local Sync On</span>
@@ -114,7 +114,7 @@ export default function LibraryPage() {
           </div>
         ) : (
           <div className="text-center py-10 bg-card/20 rounded-3xl border border-dashed border-white/5">
-            <p className="text-sm text-muted-foreground">Your library is currently empty.</p>
+            <p className="text-sm text-muted-foreground">Your NeoKiku library is empty.</p>
           </div>
         )}
       </section>

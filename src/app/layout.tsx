@@ -7,7 +7,7 @@ import { MiniPlayer } from '@/components/player/mini-player';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'KIKU | Unified Discovery',
+  title: 'NeoKiku | Pure Audio Discovery',
   description: 'Pure Dark Music & Audio Experience',
 };
 
