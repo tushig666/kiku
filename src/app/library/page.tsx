@@ -1,0 +1,130 @@
+
+"use client";
+
+import React, { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Heart, Plus, Sparkles, MoreVertical, Play, Clock, Share2 } from 'lucide-react';
+import { useAudio } from '@/components/player/audio-context';
+import { generatePlaylistTitleDescription } from '@/ai/flows/generate-playlist-title-description';
+import { useToast } from '@/hooks/use-toast';
+import Image from 'next/image';
+
+const MY_TRACKS = [
+  { id: '1', title: 'Cyberpunk Drive', artist: 'NeoKiku', coverUrl: 'https://picsum.photos/seed/k1/200/200', audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3' },
+  { id: '2', title: 'Night City Lights', artist: 'Synthetic Soul', coverUrl: 'https://picsum.photos/seed/k2/200/200', audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3' },
+  { id: '3', title: 'Deep Void', artist: 'Abyssal', coverUrl: 'https://picsum.photos/seed/k3/200/200', audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3' },
+];
+
+export default function LibraryPage() {
+  const { playTrack } = useAudio();
+  const { toast } = useToast();
+  const [curating, setCurating] = useState(false);
+  const [playlistInfo, setPlaylistInfo] = useState({ title: 'My Favorites', description: 'Curated locally on your device.' });
+
+  const handleAICurate = async () => {
+    setCurating(true);
+    try {
+      const tracks = MY_TRACKS.map(t => ({ title: t.title, artist: t.artist }));
+      const result = await generatePlaylistTitleDescription({ tracks });
+      setPlaylistInfo(result);
+      toast({
+        title: "AI Curated!",
+        description: "Your playlist title and description have been updated.",
+      });
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setCurating(false);
+    }
+  };
+
+  return (
+    <div className="p-6 pt-12 max-w-2xl mx-auto space-y-10">
+      <header className="flex items-center justify-between">
+        <h1 className="text-4xl font-extrabold tracking-tight">Your Library</h1>
+        <Button variant="ghost" size="icon" className="rounded-full bg-card">
+          <Plus className="w-6 h-6" />
+        </Button>
+      </header>
+
+      <div className="relative rounded-3xl overflow-hidden h-64 flex items-end p-8 kiku-gradient group">
+        <div className="absolute top-0 right-0 p-4 opacity-50 group-hover:opacity-100 transition-opacity">
+          <Heart className="w-32 h-32 fill-white/10 text-white/5" />
+        </div>
+        <div className="relative z-10 space-y-2">
+          <div className="flex items-center space-x-2">
+             <h2 className="text-4xl font-black uppercase italic tracking-tighter">{playlistInfo.title}</h2>
+             <Button 
+               variant="ghost" 
+               size="icon" 
+               className="rounded-full bg-white/20 text-white hover:bg-white/30"
+               onClick={handleAICurate}
+               disabled={curating}
+             >
+               <Sparkles className={`w-5 h-5 ${curating ? 'animate-spin' : ''}`} />
+             </Button>
+          </div>
+          <p className="text-white/80 font-medium max-w-sm line-clamp-2">{playlistInfo.description}</p>
+          <div className="flex items-center space-x-4 pt-2">
+            <Button className="rounded-full bg-white text-black hover:bg-white/90 h-12 px-8 font-bold">
+              <Play className="w-5 h-5 fill-current mr-2" /> Play All
+            </Button>
+            <Button variant="ghost" size="icon" className="rounded-full bg-black/20 text-white border border-white/10">
+              <Share2 className="w-5 h-5" />
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <section className="space-y-4">
+        <div className="flex items-center justify-between px-2">
+          <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Recently Downloaded</h3>
+          <div className="flex items-center space-x-2 text-muted-foreground">
+             <Clock className="w-4 h-4" />
+             <span className="text-xs font-bold">Local Sync On</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-1">
+          {MY_TRACKS.map((track) => (
+            <div 
+              key={track.id} 
+              className="flex items-center p-3 rounded-2xl hover:bg-card/50 transition-all group cursor-pointer"
+              onClick={() => playTrack(track)}
+            >
+              <div className="relative w-12 h-12 rounded-lg overflow-hidden mr-4">
+                <Image src={track.coverUrl} alt={track.title} fill className="object-cover" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h4 className="font-bold truncate text-base">{track.title}</h4>
+                <p className="text-xs text-primary font-medium">{track.artist}</p>
+              </div>
+              <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 transition-opacity">
+                <MoreVertical className="w-5 h-5 text-muted-foreground" />
+              </Button>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-6">
+        <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground px-2">Cloud Metadata Sync</h3>
+        <Card className="p-6 bg-card border-white/5 rounded-3xl space-y-4">
+          <div className="flex items-center space-x-4">
+            <div className="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center">
+              <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse" />
+            </div>
+            <div>
+              <h4 className="font-bold">Sync Status: Active</h4>
+              <p className="text-sm text-muted-foreground">Library metadata is backed up to Firestore.</p>
+            </div>
+          </div>
+          <Button variant="secondary" className="w-full rounded-xl font-bold bg-white/5 border border-white/10">
+            Manage Cloud Backup
+          </Button>
+        </Card>
+      </section>
+    </div>
+  );
+}

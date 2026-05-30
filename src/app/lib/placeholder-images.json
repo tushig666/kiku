@@ -1,0 +1,29 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "album-1",
+      "description": "Abstract neon wave art",
+      "imageUrl": "https://picsum.photos/seed/kiku1/400/400",
+      "imageHint": "abstract neon"
+    },
+    {
+      "id": "album-2",
+      "description": "Dark electronic mood",
+      "imageUrl": "https://picsum.photos/seed/kiku2/400/400",
+      "imageHint": "dark electronic"
+    },
+    {
+      "id": "album-3",
+      "description": "Minimalist purple landscape",
+      "imageUrl": "https://picsum.photos/seed/kiku3/400/400",
+      "imageHint": "minimalist purple"
+    },
+    {
+      "id": "user-avatar",
+      "description": "User profile avatar",
+      "imageUrl": "https://picsum.photos/seed/kikuuser/100/100",
+      "imageHint": "user avatar"
+    }
+  ]
+}
