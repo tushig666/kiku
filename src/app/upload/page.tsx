@@ -71,16 +71,17 @@ export default function UploadPage() {
     try {
       const songId = `song-${Date.now()}`;
       
-      // 1. Upload Audio File with explicit MIME type metadata and sanitized path
+      // 1. Upload Audio File with explicit MIME type metadata
       const audioExtension = audioFile.name.split('.').pop() || 'mp3';
       const audioPath = `audio/${user.uid}/${songId}.${audioExtension}`;
       const audioStorageRef = ref(storage, audioPath);
+      
+      // CRITICAL: Set explicit Content-Type from the file
       const audioMetadata = { 
-        contentType: audioFile.type || 'audio/mpeg',
-        customMetadata: { originalName: audioFile.name }
+        contentType: audioFile.type || 'audio/mpeg'
       };
       
-      console.log("KIKU UPLOAD AUDIT: Starting audio upload", { path: audioPath, metadata: audioMetadata });
+      console.log("KIKU UPLOAD AUDIT: Starting audio upload", { path: audioPath, contentType: audioMetadata.contentType });
       const audioSnapshot = await uploadBytes(audioStorageRef, audioFile, audioMetadata);
       const audioUrl = await getDownloadURL(audioSnapshot.ref);
 
