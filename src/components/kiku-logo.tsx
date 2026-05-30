@@ -10,7 +10,7 @@ export function KikuLogo({ className }: { className?: string }) {
   const logoAsset = PlaceHolderImages.find(img => img.id === 'logo');
 
   return (
-    <div className={cn("relative flex items-center justify-center overflow-hidden", className)}>
+    <div className={cn("relative flex items-center justify-start overflow-hidden", className)}>
       {logoAsset ? (
         <Image 
           src={logoAsset.imageUrl} 
@@ -21,7 +21,7 @@ export function KikuLogo({ className }: { className?: string }) {
           data-ai-hint={logoAsset.imageHint}
         />
       ) : (
-        <span className="text-4xl font-black italic tracking-tighter text-primary">KIKU</span>
+        <span className="text-5xl font-black italic tracking-tighter text-primary">KIKU</span>
       )}
     </div>
   );

@@ -38,9 +38,9 @@ export default function SearchPage() {
 
   return (
     <div className="p-6 pt-12 max-w-2xl mx-auto space-y-10">
-      <header className="space-y-6">
-        <div className="flex justify-center">
-          <KikuLogo className="h-24 w-auto" />
+      <header className="space-y-8">
+        <div className="flex justify-start">
+          <KikuLogo className="h-16 w-auto" />
         </div>
         <div className="relative group">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
