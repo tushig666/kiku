@@ -2,10 +2,10 @@
 'use client';
 
 export const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyDummyKey",
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "kiku-app.firebaseapp.com",
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "kiku-app",
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "kiku-app.appspot.com",
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "123456789",
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:123456789:web:dummy"
+  apiKey: "AIzaSyB6HtI_Y-Fl1dvHDjSbn1WrzjIojG7swbE",
+  authDomain: "studio-1928911913-5b9b5.firebaseapp.com",
+  projectId: "studio-1928911913-5b9b5",
+  storageBucket: "studio-1928911913-5b9b5.firebasestorage.app",
+  messagingSenderId: "201827388072",
+  appId: "1:201827388072:web:6c744f0765184423e8909d"
 };
