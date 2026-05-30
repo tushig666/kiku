@@ -77,54 +77,78 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   };
 
   const playSong = (song: Song) => {
+    console.log("KIKU RUNTIME AUDIT: Initiating playSong", {
+      songId: song.id,
+      firestoreAudioUrl: song.audioUrl,
+    });
+
     if (!song.audioUrl) {
       console.error("KIKU AUDIT: Cannot play song without URL", song);
       return;
     }
 
+    // Deep Audit: Pre-flight check to inspect headers
+    fetch(song.audioUrl, { method: 'HEAD' })
+      .then(res => {
+        console.log("KIKU RUNTIME AUDIT: Network Pre-flight", {
+          url: song.audioUrl,
+          status: res.status,
+          ok: res.ok,
+          contentType: res.headers.get('content-type'),
+          contentLength: res.headers.get('content-length'),
+        });
+      })
+      .catch(err => {
+        console.error("KIKU RUNTIME AUDIT: Pre-flight Fetch FAILED", err);
+      });
+
     setCurrentSong(song);
     
     if (audioRef.current) {
+      const audio = audioRef.current;
       try {
-        // 1. Stop current
-        audioRef.current.pause();
+        audio.pause();
+        audio.src = song.audioUrl;
         
-        // 2. Set new source
-        audioRef.current.src = song.audioUrl;
-        
-        // 3. Force browser to load the new resource metadata
-        audioRef.current.load();
-        
-        // 4. Init visualizer if needed
+        console.log("KIKU RUNTIME AUDIT: Audio element state", {
+          assignedSrc: song.audioUrl,
+          elementSrc: audio.src,
+          readyState: audio.readyState,
+          networkState: audio.networkState
+        });
+
+        audio.load();
         initAudioCtx();
 
-        // 5. Attempt playback
-        const playPromise = audioRef.current.play();
+        const playPromise = audio.play();
         
         if (playPromise !== undefined) {
           playPromise
             .then(() => {
+              console.log("KIKU RUNTIME AUDIT: Playback SUCCESS");
               setIsPlaying(true);
             })
             .catch(err => {
               setIsPlaying(false);
-              // Surface the error to the dev listener
+              console.error("KIKU RUNTIME AUDIT: Playback FAILED", {
+                errorName: err.name,
+                errorMessage: err.message,
+                elementError: audio.error ? {
+                  code: audio.error.code,
+                  message: audio.error.message
+                } : null,
+                srcAtFailure: audio.src,
+              });
+
               errorEmitter.emit('permission-error', new FirestorePermissionError({
                 path: `audio-playback/${song.id}`,
                 operation: 'get',
               }));
-              
-              console.error("KIKU AUDIT: Playback failed!", {
-                errorName: err.name,
-                errorMessage: err.message,
-                srcAtFailure: song.audioUrl,
-                songId: song.id
-              });
             });
         }
-      } catch (syncErr) {
+      } catch (syncErr: any) {
         setIsPlaying(false);
-        console.error("KIKU AUDIT: Sync error in playSong", syncErr);
+        console.error("KIKU RUNTIME AUDIT: Sync error in playSong", syncErr);
       }
     }
   };

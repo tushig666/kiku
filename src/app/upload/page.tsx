@@ -71,17 +71,25 @@ export default function UploadPage() {
     try {
       const songId = `song-${Date.now()}`;
       
-      // 1. Upload Audio File with explicit MIME type metadata
-      const audioStorageRef = ref(storage, `audio/${user.uid}/${songId}-${audioFile.name}`);
-      // Fallback to audio/mpeg if type is undetectable to prevent NotSupportedError
-      const audioMetadata = { contentType: audioFile.type || 'audio/mpeg' };
+      // 1. Upload Audio File with explicit MIME type metadata and sanitized path
+      const audioExtension = audioFile.name.split('.').pop() || 'mp3';
+      const audioPath = `audio/${user.uid}/${songId}.${audioExtension}`;
+      const audioStorageRef = ref(storage, audioPath);
+      const audioMetadata = { 
+        contentType: audioFile.type || 'audio/mpeg',
+        customMetadata: { originalName: audioFile.name }
+      };
+      
+      console.log("KIKU UPLOAD AUDIT: Starting audio upload", { path: audioPath, metadata: audioMetadata });
       const audioSnapshot = await uploadBytes(audioStorageRef, audioFile, audioMetadata);
       const audioUrl = await getDownloadURL(audioSnapshot.ref);
 
-      // 2. Upload Cover Image with explicit MIME type metadata
+      // 2. Upload Cover Image
       let coverUrl = `https://picsum.photos/seed/${songId}/400/400`;
       if (coverFile) {
-        const coverStorageRef = ref(storage, `covers/${user.uid}/${songId}-${coverFile.name}`);
+        const coverExtension = coverFile.name.split('.').pop() || 'jpg';
+        const coverPath = `covers/${user.uid}/${songId}.${coverExtension}`;
+        const coverStorageRef = ref(storage, coverPath);
         const coverMetadata = { contentType: coverFile.type || 'image/jpeg' };
         const coverSnapshot = await uploadBytes(coverStorageRef, coverFile, coverMetadata);
         coverUrl = await getDownloadURL(coverSnapshot.ref);
@@ -112,7 +120,7 @@ export default function UploadPage() {
       setTimeout(() => router.push('/library'), 2000);
 
     } catch (err: any) {
-      console.error("Upload error:", err);
+      console.error("KIKU UPLOAD AUDIT: Upload FAILED", err);
       setIsUploading(false);
       toast({
         variant: "destructive",
