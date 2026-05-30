@@ -45,32 +45,37 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     
     const audio = audioRef.current;
     
-    // Lifecycle Event Listeners with Timestamps
+    // Lifecycle Event Listeners with Timestamps and State Inspection
     const events = [
       'loadstart', 'loadedmetadata', 'loadeddata', 'canplay', 
       'canplaythrough', 'play', 'playing', 'pause', 'stalled', 
-      'suspend', 'abort', 'emptied', 'error', 'waiting'
+      'suspend', 'abort', 'emptied', 'error', 'waiting', 'ended'
     ];
 
     const logEvent = (e: Event) => {
+      const errorCodes: Record<number, string> = {
+        1: 'MEDIA_ERR_ABORTED',
+        2: 'MEDIA_ERR_NETWORK',
+        3: 'MEDIA_ERR_DECODE',
+        4: 'MEDIA_ERR_SRC_NOT_SUPPORTED'
+      };
+
       const data: any = {
+        eventName: e.type,
         readyState: audio.readyState,
         networkState: audio.networkState,
         currentTime: audio.currentTime,
         src: audio.src,
+        currentSrc: audio.currentSrc,
       };
 
-      if (e.type === 'stalled') {
-        logForensic("STALLED DETECTED", data);
-      } else if (e.type === 'error') {
-        logForensic("MEDIA_ERROR", {
-          ...data,
-          code: audio.error?.code,
-          message: audio.error?.message
-        });
-      } else {
-        logForensic(e.type.toUpperCase(), data);
+      if (e.type === 'error' && audio.error) {
+        data.errorCode = audio.error.code;
+        data.errorName = errorCodes[audio.error.code] || 'UNKNOWN_ERROR';
+        data.errorMessage = audio.error.message;
       }
+
+      logForensic(e.type.toUpperCase(), data);
     };
 
     events.forEach(event => audio.addEventListener(event, logEvent));
@@ -120,22 +125,11 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     if (audioRef.current) {
       const audio = audioRef.current;
       
-      // 1. Audit HEAD Fetch
-      fetch(song.audioUrl, { method: 'HEAD' })
-        .then(res => {
-          logForensic("HEAD_AUDIT", {
-            status: res.status,
-            contentType: res.headers.get('content-type'),
-            contentLength: res.headers.get('content-length'),
-            cors: res.headers.get('access-control-allow-origin')
-          });
-        })
-        .catch(err => logForensic("HEAD_AUDIT_FAILED", err.message));
-
       try {
         logForensic("INTERNAL_RESET_PAUSE");
         audio.pause();
         
+        // Ensure src is reset
         audio.src = song.audioUrl;
         audio.load();
 
