@@ -14,8 +14,6 @@ import { Music, Upload, ImageIcon, CheckCircle2, ArrowLeft, Loader2 } from 'luci
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import Image from 'next/image';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
 
 const GENRES = ["Hip-Hop", "Lo-Fi", "Techno", "House", "Ambient", "Jazz", "Classical", "Rock", "Pop", "EDM"];
 
@@ -71,21 +69,26 @@ export default function UploadPage() {
     try {
       const songId = `song-${Date.now()}`;
       
-      // 1. Upload Audio File with explicit MIME type metadata
+      // Sanitizing path to avoid problematic characters
       const audioExtension = audioFile.name.split('.').pop() || 'mp3';
       const audioPath = `audio/${user.uid}/${songId}.${audioExtension}`;
       const audioStorageRef = ref(storage, audioPath);
       
-      // CRITICAL: Set explicit Content-Type from the file
       const audioMetadata = { 
         contentType: audioFile.type || 'audio/mpeg'
       };
       
-      console.log("KIKU UPLOAD AUDIT: Starting audio upload", { path: audioPath, contentType: audioMetadata.contentType });
+      console.log("%cKIKU UPLOAD AUDIT: Starting Audio Upload", "color: #2A27F5", {
+        path: audioPath,
+        type: audioMetadata.contentType,
+        size: audioFile.size
+      });
+
       const audioSnapshot = await uploadBytes(audioStorageRef, audioFile, audioMetadata);
       const audioUrl = await getDownloadURL(audioSnapshot.ref);
 
-      // 2. Upload Cover Image
+      console.log("%cKIKU UPLOAD AUDIT: Audio URL Generated", "color: #10b981", audioUrl);
+
       let coverUrl = `https://picsum.photos/seed/${songId}/400/400`;
       if (coverFile) {
         const coverExtension = coverFile.name.split('.').pop() || 'jpg';
@@ -109,6 +112,8 @@ export default function UploadPage() {
         createdAt: serverTimestamp()
       };
 
+      console.log("%cKIKU UPLOAD AUDIT: Writing Firestore Metadata", "color: #2A27F5", songData);
+
       const songRef = doc(db, 'songs', songId);
       await setDoc(songRef, songData);
 
@@ -121,17 +126,13 @@ export default function UploadPage() {
       setTimeout(() => router.push('/library'), 2000);
 
     } catch (err: any) {
-      console.error("KIKU UPLOAD AUDIT: Upload FAILED", err);
+      console.error("%cKIKU UPLOAD AUDIT: FAILED", "color: #ef4444", err);
       setIsUploading(false);
       toast({
         variant: "destructive",
         title: "Upload Failed",
         description: err.message || "An error occurred during upload."
       });
-      errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: `songs/${title}`,
-        operation: 'create',
-      }));
     }
   };
 

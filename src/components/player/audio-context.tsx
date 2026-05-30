@@ -3,7 +3,6 @@
 
 import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
 import { Song } from '@/app/lib/music-types';
-import { errorEmitter } from '@/firebase/error-emitter';
 
 type AudioContextType = {
   currentSong: Song | null;
@@ -40,64 +39,43 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     
     const audio = audioRef.current;
     
+    // FORENSIC LISTENERS
+    const events = [
+      'loadstart', 'loadedmetadata', 'loadeddata', 'canplay', 
+      'canplaythrough', 'play', 'playing', 'pause', 'stalled', 
+      'suspend', 'abort', 'emptied', 'error', 'waiting'
+    ];
+
+    const logEvent = (e: Event) => {
+      console.log(`%cKIKU FORENSIC: Audio Event [${e.type}]`, "color: #2A27F5; font-weight: bold", {
+        readyState: audio.readyState,
+        networkState: audio.networkState,
+        currentTime: audio.currentTime,
+        src: audio.src,
+        currentSrc: audio.currentSrc,
+        error: audio.error ? { code: audio.error.code, message: audio.error.message } : null
+      });
+    };
+
+    events.forEach(event => audio.addEventListener(event, logEvent));
+
     const updateProgress = () => {
       setProgress(audio.currentTime);
       setDuration(audio.duration || 0);
     };
 
-    const handleEnded = () => setIsPlaying(false);
-
-    const handleError = () => {
-      if (audio.error) {
-        console.error("KIKU RUNTIME AUDIT: Audio Element Error Detected", {
-          code: audio.error.code,
-          message: audio.error.message,
-          src: audio.src,
-          readyState: audio.readyState,
-          networkState: audio.networkState
-        });
-      }
-    };
-
-    // Forensics Listeners
-    const logEvent = (e: Event) => {
-      console.log(`KIKU RUNTIME AUDIT: Audio Event [${e.type}]`, {
-        readyState: audio.readyState,
-        networkState: audio.networkState,
-        currentTime: audio.currentTime,
-        src: audio.src
-      });
-    };
-
     audio.addEventListener('timeupdate', updateProgress);
-    audio.addEventListener('ended', handleEnded);
-    audio.addEventListener('error', handleError);
-    
-    // Detailed Debug Listeners
-    audio.addEventListener('loadedmetadata', logEvent);
-    audio.addEventListener('canplay', logEvent);
-    audio.addEventListener('canplaythrough', logEvent);
-    audio.addEventListener('stalled', logEvent);
-    audio.addEventListener('suspend', logEvent);
-    audio.addEventListener('abort', logEvent);
     
     return () => {
+      events.forEach(event => audio.removeEventListener(event, logEvent));
       audio.removeEventListener('timeupdate', updateProgress);
-      audio.removeEventListener('ended', handleEnded);
-      audio.removeEventListener('error', handleError);
-      audio.removeEventListener('loadedmetadata', logEvent);
-      audio.removeEventListener('canplay', logEvent);
-      audio.removeEventListener('canplaythrough', logEvent);
-      audio.removeEventListener('stalled', logEvent);
-      audio.removeEventListener('suspend', logEvent);
-      audio.removeEventListener('abort', logEvent);
     };
   }, []);
 
   const initAudioCtx = () => {
     if (audioCtxRef.current || !audioRef.current) return;
     try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      const AudioCtx = (window as any).AudioContext || (window as any).webkitAudioContext;
       const ctx = new AudioCtx();
       const node = ctx.createAnalyser();
       node.fftSize = 256;
@@ -114,67 +92,74 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   };
 
   const playSong = (song: Song) => {
-    console.log("KIKU RUNTIME AUDIT: playSong initiated", {
-      songId: song.id,
-      url: song.audioUrl
-    });
+    console.group("%cKIKU FORENSIC: playSong Execution Trace", "color: #2A27F5; font-size: 14px; font-weight: bold");
+    console.log("TRACK_OBJECT", song);
+    console.log("TRACK_KEYS", Object.keys(song));
+    console.log("TRACK_AUDIO_URL", song.audioUrl);
+    // @ts-ignore
+    console.log("TRACK_URL (potential mismatch)", song.url);
+    // @ts-ignore
+    console.log("TRACK_FILE_URL (potential mismatch)", song.fileUrl);
 
     if (!song.audioUrl) {
-      console.error("KIKU AUDIT: Cannot play song without URL", song);
+      console.error("CRITICAL: song.audioUrl is missing or undefined!");
+      console.groupEnd();
       return;
     }
+
+    // Network Verification Audit
+    fetch(song.audioUrl, { method: 'HEAD' })
+      .then(res => {
+        console.log("%cKIKU FORENSIC: Network Audit (HEAD)", "color: #10b981", {
+          status: res.status,
+          statusText: res.statusText,
+          contentType: res.headers.get('Content-Type'),
+          contentLength: res.headers.get('Content-Length'),
+          url: res.url
+        });
+      })
+      .catch(err => {
+        console.warn("%cKIKU FORENSIC: Network Audit FAILED (CORS likely blocking diagnostic fetch)", "color: #ef4444", err);
+      });
 
     setCurrentSong(song);
     
     if (audioRef.current) {
       const audio = audioRef.current;
+      console.log("AUDIO_SRC_BEFORE", audio.src);
+      
       try {
-        // Forensics: State before assignment
-        console.log("TRACK", song);
-        console.log("AUDIO_URL", song.audioUrl);
-        console.log("AUDIO_SRC_BEFORE", audio.src);
-        console.log("READY_STATE", audio.readyState);
-        console.log("NETWORK_STATE", audio.networkState);
-
         audio.pause();
-        
-        // Reset and Load
         audio.src = song.audioUrl;
-        audio.load();
-        
-        // Forensics: State after assignment
         console.log("AUDIO_SRC_AFTER", audio.src);
         
-        // Visualizer initialization
+        audio.load();
+        console.log("AUDIO_READY_STATE_POST_LOAD", audio.readyState);
+        console.log("AUDIO_NETWORK_STATE_POST_LOAD", audio.networkState);
+
         initAudioCtx();
 
-        const playPromise = audio.play();
-        
-        if (playPromise !== undefined) {
-          playPromise
-            .then(() => {
-              setIsPlaying(true);
-              console.log("KIKU RUNTIME AUDIT: Playback started successfully");
-            })
-            .catch(err => {
-              setIsPlaying(false);
-              console.error("KIKU RUNTIME AUDIT: Playback Rejected", {
-                errorName: err.name,
-                errorMessage: err.message,
-                elementError: audio.error ? {
-                  code: audio.error.code,
-                  message: audio.error.message
-                } : "No HTMLAudioElement error info available"
-              });
-
-              // Note: We no longer emit a fake FirestorePermissionError here.
+        audio.play()
+          .then(() => {
+            setIsPlaying(true);
+            console.log("%cKIKU FORENSIC: Playback Success", "color: #10b981; font-weight: bold");
+          })
+          .catch(err => {
+            setIsPlaying(false);
+            console.error("%cKIKU FORENSIC: Playback Rejected", "color: #ef4444; font-weight: bold", {
+              name: err.name,
+              message: err.message,
+              errorCode: audio.error?.code,
+              errorMessage: audio.error?.message,
+              currentSrc: audio.currentSrc
             });
-        }
+          });
       } catch (syncErr: any) {
         setIsPlaying(false);
-        console.error("KIKU RUNTIME AUDIT: Sync error in playSong", syncErr);
+        console.error("KIKU FORENSIC: Sync Error", syncErr);
       }
     }
+    console.groupEnd();
   };
 
   const togglePlay = () => {
@@ -187,7 +172,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       audioRef.current.play()
         .then(() => setIsPlaying(true))
         .catch(err => {
-          console.error("KIKU AUDIT: Toggle play failed!", err);
+          console.error("KIKU FORENSIC: Toggle play failed", err);
           setIsPlaying(false);
         });
     }
@@ -223,11 +208,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       seek
     }}>
       {children}
-      {/* 
-          Removing crossOrigin="anonymous" temporarily if NotSupportedError persists 
-          would allow playback to work but disable the visualizer. 
-          For now, we keep it and monitor logs.
-      */}
+      {/* Visualizer needs anonymous, but this triggers CORS blocks if Storage is misconfigured */}
       <audio ref={audioRef} className="hidden" crossOrigin="anonymous" />
     </AudioContext.Provider>
   );

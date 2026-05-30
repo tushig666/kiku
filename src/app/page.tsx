@@ -17,12 +17,10 @@ export default function HomePage() {
   const { playSong } = useAudio();
   const db = useFirestore();
 
-  // Fetch real trending songs (by playCount)
   const trendingSongsQuery = useMemo(() => {
     return query(collection(db, 'songs'), orderBy('playCount', 'desc'), limit(3));
   }, [db]);
 
-  // Fetch real community releases (by createdAt)
   const latestSongsQuery = useMemo(() => {
     return query(collection(db, 'songs'), orderBy('createdAt', 'desc'), limit(10));
   }, [db]);
@@ -39,6 +37,15 @@ export default function HomePage() {
       song.genre?.toLowerCase().includes(s)
     );
   }, [latestSongs, queryStr]);
+
+  const handlePlayClick = (song: Song) => {
+    console.log("%cKIKU FORENSIC: Play Button Clicked", "color: #2A27F5; font-weight: bold", {
+      songId: song.id,
+      title: song.title,
+      audioUrl: song.audioUrl
+    });
+    playSong(song);
+  };
 
   return (
     <div className="p-6 pt-12 max-w-4xl mx-auto space-y-12 pb-40">
@@ -75,7 +82,7 @@ export default function HomePage() {
             {trendingSongs.map((song) => (
               <button 
                 key={song.id} 
-                onClick={() => playSong(song)}
+                onClick={() => handlePlayClick(song)}
                 className="flex flex-col group text-left space-y-4 bg-card/40 p-4 rounded-[2.5rem] border border-white/5 hover:border-primary/50 transition-all active:scale-95"
               >
                 <div className="relative aspect-square w-full rounded-[2rem] overflow-hidden shadow-lg">
@@ -123,7 +130,7 @@ export default function HomePage() {
             {filteredLatest.map(song => (
               <button 
                 key={song.id}
-                onClick={() => playSong(song)}
+                onClick={() => handlePlayClick(song)}
                 className="flex items-center p-4 bg-card border border-white/5 rounded-3xl hover:bg-white/5 transition-all text-left group"
               >
                 <div className="relative w-16 h-16 rounded-2xl overflow-hidden mr-4">
