@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useMemo, useState } from 'react';
@@ -93,7 +92,8 @@ export default function ProfilePage() {
   const handleAddGenre = (genre: string) => {
     if (!userRef) return;
     updateDoc(userRef, {
-      favoriteGenres: arrayUnion(genre)
+      favoriteGenres: arrayUnion(genre),
+      updatedAt: serverTimestamp()
     }).catch(async () => {
        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: userRef.path, operation: 'update' }));
     });
@@ -102,7 +102,8 @@ export default function ProfilePage() {
   const handleRemoveGenre = (genre: string) => {
     if (!userRef) return;
     updateDoc(userRef, {
-      favoriteGenres: arrayRemove(genre)
+      favoriteGenres: arrayRemove(genre),
+      updatedAt: serverTimestamp()
     }).catch(async () => {
        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: userRef.path, operation: 'update' }));
     });
@@ -239,6 +240,9 @@ export default function ProfilePage() {
                    <button onClick={() => handleRemoveGenre(genre)}><X className="w-3 h-3 hover:text-red-500" /></button>
                  </Badge>
                ))}
+               {(!profile?.favoriteGenres || profile.favoriteGenres.length === 0) && (
+                 <p className="text-xs text-muted-foreground italic">No genres selected.</p>
+               )}
              </div>
              
              <Dialog>
