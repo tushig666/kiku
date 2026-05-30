@@ -34,7 +34,6 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
 
-  // Helper for timestamped forensic logging
   const logForensic = (event: string, data?: any) => {
     const timestamp = performance.now().toFixed(2);
     console.log(`%c[${timestamp}ms] KIKU FORENSIC: ${event}`, "color: #2A27F5; font-weight: bold", data || "");
@@ -45,7 +44,6 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     
     const audio = audioRef.current;
     
-    // Lifecycle Event Listeners with Timestamps and State Inspection
     const events = [
       'loadstart', 'loadedmetadata', 'loadeddata', 'canplay', 
       'canplaythrough', 'play', 'playing', 'pause', 'stalled', 
@@ -129,11 +127,18 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         logForensic("INTERNAL_RESET_PAUSE");
         audio.pause();
         
-        // Ensure src is reset
         audio.src = song.audioUrl;
         audio.load();
 
         initAudioCtx();
+
+        // FINAL ROOT CAUSE AUDIT LOGS
+        console.log("KIKU FORENSIC: RAW_AUDIO_URL", JSON.stringify(song.audioUrl));
+        console.log("KIKU FORENSIC: RAW_AUDIO_SRC", JSON.stringify(audio.src));
+        console.log("KIKU FORENSIC: AUDIO_CROSS_ORIGIN", audio.crossOrigin);
+        console.log("KIKU FORENSIC: AUDIO_PRELOAD", audio.preload);
+        console.log("KIKU FORENSIC: AUDIO_OUTER_HTML", audio.outerHTML);
+        console.log("KIKU FORENSIC: USER_AGENT", navigator.userAgent);
 
         logForensic("PLAY_CALLED", { stack: new Error().stack });
         audio.play()
