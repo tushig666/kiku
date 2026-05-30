@@ -4,7 +4,6 @@
 import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
 import { Song } from '@/app/lib/music-types';
 import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
 
 type AudioContextType = {
   currentSong: Song | null;
@@ -50,10 +49,12 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
     const handleError = () => {
       if (audio.error) {
-        console.error("KIKU RUNTIME AUDIT: Audio Element Error", {
+        console.error("KIKU RUNTIME AUDIT: Audio Element Error Detected", {
           code: audio.error.code,
           message: audio.error.message,
-          src: audio.src
+          src: audio.src,
+          readyState: audio.readyState,
+          networkState: audio.networkState
         });
       }
     };
@@ -84,14 +85,13 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       audioCtxRef.current = ctx;
       setAnalyser(node);
     } catch (e) {
-      console.warn("Visualizer context failed to init", e);
+      console.warn("Visualizer context failed to init - likely CORS restriction", e);
     }
   };
 
   const playSong = (song: Song) => {
-    console.log("KIKU RUNTIME AUDIT: Initiating playSong", {
+    console.log("KIKU RUNTIME AUDIT: playSong initiated", {
       songId: song.id,
-      title: song.title,
       url: song.audioUrl
     });
 
@@ -106,10 +106,12 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       const audio = audioRef.current;
       try {
         audio.pause();
-        // Reset src to force a clean reload
+        
+        // Reset and Load
         audio.src = song.audioUrl;
         audio.load();
         
+        // Visualizer initialization
         initAudioCtx();
 
         const playPromise = audio.play();
@@ -118,22 +120,20 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
           playPromise
             .then(() => {
               setIsPlaying(true);
+              console.log("KIKU RUNTIME AUDIT: Playback started successfully");
             })
             .catch(err => {
               setIsPlaying(false);
-              console.error("KIKU RUNTIME AUDIT: Playback Promise Rejected", {
-                name: err.name,
-                message: err.message,
+              console.error("KIKU RUNTIME AUDIT: Playback Rejected", {
+                errorName: err.name,
+                errorMessage: err.message,
                 elementError: audio.error ? {
                   code: audio.error.code,
                   message: audio.error.message
-                } : null
+                } : "No HTMLAudioElement error info available"
               });
 
-              errorEmitter.emit('permission-error', new FirestorePermissionError({
-                path: `audio-playback/${song.id}`,
-                operation: 'get',
-              }));
+              // Note: We no longer emit a fake FirestorePermissionError here.
             });
         }
       } catch (syncErr: any) {
@@ -189,6 +189,11 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       seek
     }}>
       {children}
+      {/* 
+          Removing crossOrigin="anonymous" temporarily if NotSupportedError persists 
+          would allow playback to work but disable the visualizer. 
+          For now, we keep it and monitor logs.
+      */}
       <audio ref={audioRef} className="hidden" crossOrigin="anonymous" />
     </AudioContext.Provider>
   );
