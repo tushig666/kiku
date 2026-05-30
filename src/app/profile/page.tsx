@@ -33,7 +33,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { 
   Settings, LogOut, Shield, Music, Globe, Clock, 
-  ChevronRight, Heart, Trash2, Edit2, User as UserIcon, X
+  ChevronRight, Heart, Trash2, Edit2, User as UserIcon, X, Image as ImageIcon
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -50,6 +50,7 @@ export default function ProfilePage() {
 
   const [editName, setEditName] = useState('');
   const [editBio, setEditBio] = useState('');
+  const [editAvatarUrl, setEditAvatarUrl] = useState('');
   const [isEditing, setIsEditing] = useState(false);
 
   const userRef = useMemo(() => user ? doc(db, 'users', user.uid) : null, [db, user]);
@@ -70,12 +71,14 @@ export default function ProfilePage() {
     const updates = {
       displayName: editName || profile?.displayName || user.displayName || "",
       bio: editBio || profile?.bio || "",
+      avatarUrl: editAvatarUrl || profile?.avatarUrl || "",
       updatedAt: serverTimestamp(),
     };
 
     setDoc(userRef, updates, { merge: true })
       .then(() => {
         if (editName) updateProfile(user, { displayName: editName });
+        if (editAvatarUrl) updateProfile(user, { photoURL: editAvatarUrl });
         setIsEditing(false);
         toast({ title: "Profile Updated", description: "Your details have been saved." });
       })
@@ -170,8 +173,8 @@ export default function ProfilePage() {
     <div className="p-6 pt-12 max-w-2xl mx-auto space-y-10 pb-40">
       <header className="flex flex-col items-center space-y-6">
         <div className="relative group">
-          <Avatar className="w-32 h-32 border-4 border-card rounded-[2.5rem] shadow-2xl">
-            {profile?.avatarUrl && <AvatarImage src={profile.avatarUrl} alt={displayName} />}
+          <Avatar className="w-32 h-32 border-4 border-card rounded-[2.5rem] shadow-2xl overflow-hidden">
+            {(profile?.avatarUrl || user.photoURL) && <AvatarImage src={profile?.avatarUrl || user.photoURL || ""} alt={displayName} className="object-cover" />}
             <AvatarFallback className="bg-secondary text-3xl font-black italic text-muted-foreground">
               {initial || <UserIcon className="w-12 h-12" />}
             </AvatarFallback>
@@ -179,23 +182,36 @@ export default function ProfilePage() {
           
           <Dialog open={isEditing} onOpenChange={setIsEditing}>
             <DialogTrigger asChild>
-              <button className="absolute bottom-0 right-0 bg-primary p-2 rounded-2xl border-4 border-background hover:scale-110 transition-transform">
+              <button className="absolute bottom-0 right-0 bg-primary p-2 rounded-2xl border-4 border-background hover:scale-110 transition-transform shadow-lg">
                 <Edit2 className="w-4 h-4 text-white" />
               </button>
             </DialogTrigger>
-            <DialogContent className="bg-card border-white/5 rounded-[2rem] text-foreground">
+            <DialogContent className="bg-card border-white/5 rounded-[2rem] text-foreground sm:max-w-md">
               <DialogHeader>
                 <DialogTitle className="text-xl font-black uppercase italic tracking-tighter">Edit Profile</DialogTitle>
                 <DialogDescription className="text-muted-foreground">Modify your public Kiku identity.</DialogDescription>
               </DialogHeader>
-              <div className="space-y-4 py-4">
+              <div className="space-y-6 py-4">
                 <div className="space-y-2">
                   <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Display Name</label>
                   <Input 
                     defaultValue={displayName} 
                     onChange={(e) => setEditName(e.target.value)}
                     className="bg-black/40 border-white/5 rounded-xl h-12" 
+                    placeholder="Enter your name"
                   />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Avatar URL</label>
+                  <div className="relative">
+                    <ImageIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input 
+                      defaultValue={profile?.avatarUrl || user.photoURL || ""} 
+                      onChange={(e) => setEditAvatarUrl(e.target.value)}
+                      className="bg-black/40 border-white/5 rounded-xl h-12 pl-10" 
+                      placeholder="https://example.com/image.jpg"
+                    />
+                  </div>
                 </div>
                 <div className="space-y-2">
                   <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Bio</label>
@@ -203,6 +219,7 @@ export default function ProfilePage() {
                     defaultValue={profile?.bio} 
                     onChange={(e) => setEditBio(e.target.value)}
                     className="bg-black/40 border-white/5 rounded-xl min-h-[100px]" 
+                    placeholder="Tell the Kiku community about yourself"
                   />
                 </div>
               </div>
