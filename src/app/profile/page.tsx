@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { useUser, useFirestore, useDoc, useAuth } from '@/firebase';
-import { doc, updateDoc, deleteDoc, serverTimestamp, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { doc, setDoc, deleteDoc, serverTimestamp, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { signOut, deleteUser, updateProfile } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -68,12 +68,12 @@ export default function ProfilePage() {
     if (!user || !userRef) return;
     
     const updates = {
-      displayName: editName || profile?.displayName || user.displayName,
+      displayName: editName || profile?.displayName || user.displayName || "",
       bio: editBio || profile?.bio || "",
       updatedAt: serverTimestamp(),
     };
 
-    updateDoc(userRef, updates)
+    setDoc(userRef, updates, { merge: true })
       .then(() => {
         if (editName) updateProfile(user, { displayName: editName });
         setIsEditing(false);
@@ -82,7 +82,7 @@ export default function ProfilePage() {
       .catch(async (err) => {
         const permissionError = new FirestorePermissionError({
           path: userRef.path,
-          operation: 'update',
+          operation: 'write',
           requestResourceData: updates,
         });
         errorEmitter.emit('permission-error', permissionError);
@@ -91,22 +91,34 @@ export default function ProfilePage() {
 
   const handleAddGenre = (genre: string) => {
     if (!userRef) return;
-    updateDoc(userRef, {
+    const updates = {
       favoriteGenres: arrayUnion(genre),
       updatedAt: serverTimestamp()
-    }).catch(async () => {
-       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: userRef.path, operation: 'update' }));
-    });
+    };
+    setDoc(userRef, updates, { merge: true })
+      .catch(async () => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ 
+          path: userRef.path, 
+          operation: 'write',
+          requestResourceData: updates
+        }));
+      });
   };
 
   const handleRemoveGenre = (genre: string) => {
     if (!userRef) return;
-    updateDoc(userRef, {
+    const updates = {
       favoriteGenres: arrayRemove(genre),
       updatedAt: serverTimestamp()
-    }).catch(async () => {
-       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: userRef.path, operation: 'update' }));
-    });
+    };
+    setDoc(userRef, updates, { merge: true })
+      .catch(async () => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ 
+          path: userRef.path, 
+          operation: 'write',
+          requestResourceData: updates
+        }));
+      });
   };
 
   const handleDeleteAccount = async () => {
