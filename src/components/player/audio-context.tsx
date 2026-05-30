@@ -59,14 +59,38 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
+    // Forensics Listeners
+    const logEvent = (e: Event) => {
+      console.log(`KIKU RUNTIME AUDIT: Audio Event [${e.type}]`, {
+        readyState: audio.readyState,
+        networkState: audio.networkState,
+        currentTime: audio.currentTime,
+        src: audio.src
+      });
+    };
+
     audio.addEventListener('timeupdate', updateProgress);
     audio.addEventListener('ended', handleEnded);
     audio.addEventListener('error', handleError);
+    
+    // Detailed Debug Listeners
+    audio.addEventListener('loadedmetadata', logEvent);
+    audio.addEventListener('canplay', logEvent);
+    audio.addEventListener('canplaythrough', logEvent);
+    audio.addEventListener('stalled', logEvent);
+    audio.addEventListener('suspend', logEvent);
+    audio.addEventListener('abort', logEvent);
     
     return () => {
       audio.removeEventListener('timeupdate', updateProgress);
       audio.removeEventListener('ended', handleEnded);
       audio.removeEventListener('error', handleError);
+      audio.removeEventListener('loadedmetadata', logEvent);
+      audio.removeEventListener('canplay', logEvent);
+      audio.removeEventListener('canplaythrough', logEvent);
+      audio.removeEventListener('stalled', logEvent);
+      audio.removeEventListener('suspend', logEvent);
+      audio.removeEventListener('abort', logEvent);
     };
   }, []);
 
@@ -105,11 +129,21 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     if (audioRef.current) {
       const audio = audioRef.current;
       try {
+        // Forensics: State before assignment
+        console.log("TRACK", song);
+        console.log("AUDIO_URL", song.audioUrl);
+        console.log("AUDIO_SRC_BEFORE", audio.src);
+        console.log("READY_STATE", audio.readyState);
+        console.log("NETWORK_STATE", audio.networkState);
+
         audio.pause();
         
         // Reset and Load
         audio.src = song.audioUrl;
         audio.load();
+        
+        // Forensics: State after assignment
+        console.log("AUDIO_SRC_AFTER", audio.src);
         
         // Visualizer initialization
         initAudioCtx();
