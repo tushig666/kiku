@@ -5,26 +5,26 @@
 
 @layer base {
   :root {
-    --background: 240 10% 0%;
+    --background: 0 0% 0%;
     --foreground: 0 0% 100%;
-    --card: 240 10% 4%;
+    --card: 0 0% 7%;
     --card-foreground: 0 0% 100%;
-    --popover: 240 10% 4%;
+    --popover: 0 0% 7%;
     --popover-foreground: 0 0% 100%;
     --primary: 241 92% 56%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 240 10% 7%;
+    --secondary: 0 0% 10%;
     --secondary-foreground: 0 0% 100%;
-    --muted: 240 5% 15%;
-    --muted-foreground: 240 5% 65%;
+    --muted: 0 0% 15%;
+    --muted-foreground: 0 0% 60%;
     --accent: 241 92% 56%;
     --accent-foreground: 0 0% 100%;
-    --destructive: 0 62.8% 30.6%;
+    --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
-    --border: 240 5% 15%;
-    --input: 240 5% 15%;
+    --border: 0 0% 12%;
+    --input: 0 0% 12%;
     --ring: 241 92% 56%;
-    --radius: 0.75rem;
+    --radius: 1rem;
   }
 }
 
@@ -43,20 +43,35 @@
 }
 
 .kiku-blur {
-  backdrop-filter: blur(12px);
-  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(24px);
+  background: rgba(0, 0, 0, 0.85);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 4px;
 }
 ::-webkit-scrollbar-track {
   background: #000;
 }
 ::-webkit-scrollbar-thumb {
-  background: #222;
+  background: #111;
   border-radius: 10px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #2A27F5;
+}
+
+/* Bubble animations for KIKU Logo */
+@keyframes bubble-pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+.bubble-text {
+  animation: bubble-pulse 3s ease-in-out infinite;
 }

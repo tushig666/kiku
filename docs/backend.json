@@ -1,0 +1,47 @@
+
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Public and private information for a Kiku user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The unique Firebase Auth ID." },
+        "username": { "type": "string", "description": "The user's unique handle." },
+        "displayName": { "type": "string", "description": "The user's display name." },
+        "email": { "type": "string", "format": "email" },
+        "avatarUrl": { "type": "string", "description": "URL to the user's profile image." },
+        "bio": { "type": "string", "description": "A short description of the user." },
+        "favoriteGenres": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "List of music genres the user enjoys."
+        },
+        "country": { "type": "string" },
+        "language": { "type": "string", "default": "English" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "isPublic": { "type": "boolean", "default": true },
+        "stats": {
+          "type": "object",
+          "properties": {
+            "totalTracks": { "type": "number", "default": 0 },
+            "totalFavorites": { "type": "number", "default": 0 },
+            "totalPlaylists": { "type": "number", "default": 0 },
+            "listeningTime": { "type": "number", "default": 0 }
+          }
+        }
+      },
+      "required": ["uid", "username", "email"]
+    }
+  },
+  "auth": {
+    "providers": ["google.com", "password", "anonymous"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile documents."
+    }
+  }
+}

@@ -4,7 +4,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Search, Heart } from 'lucide-react';
+import { Search, Heart, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export function NavigationFooter() {
@@ -12,7 +12,8 @@ export function NavigationFooter() {
 
   const navItems = [
     { href: '/', icon: Search, label: 'Search' },
-    { href: '/library', icon: Heart, label: 'My Library' },
+    { href: '/library', icon: Heart, label: 'Library' },
+    { href: '/profile', icon: User, label: 'Profile' },
   ];
 
   return (
@@ -27,16 +28,16 @@ export function NavigationFooter() {
               href={item.href}
               className={cn(
                 "flex flex-col items-center justify-center space-y-1 transition-all duration-300 w-full",
-                isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
+                isActive ? "text-primary scale-110" : "text-muted-foreground hover:text-foreground"
               )}
             >
               <Icon 
                 className={cn(
-                  "w-6 h-6",
+                  "w-5 h-5",
                   isActive && "fill-current"
                 )} 
               />
-              <span className="text-[10px] font-medium tracking-wide uppercase">
+              <span className="text-[9px] font-bold tracking-widest uppercase">
                 {item.label}
               </span>
             </Link>

@@ -5,6 +5,7 @@ import { AudioProvider } from '@/components/player/audio-context';
 import { NavigationFooter } from '@/components/navigation-footer';
 import { MiniPlayer } from '@/components/player/mini-player';
 import { Toaster } from '@/components/ui/toaster';
+import { FirebaseClientProvider } from '@/firebase';
 
 export const metadata: Metadata = {
   title: 'NeoKiku | Pure Audio Discovery',
@@ -25,14 +26,16 @@ export default function RootLayout({
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0" />
       </head>
       <body className="font-body antialiased bg-background text-foreground overflow-x-hidden">
-        <AudioProvider>
-          <main className="pb-32 min-h-screen">
-            {children}
-          </main>
-          <MiniPlayer />
-          <NavigationFooter />
-          <Toaster />
-        </AudioProvider>
+        <FirebaseClientProvider>
+          <AudioProvider>
+            <main className="pb-32 min-h-screen">
+              {children}
+            </main>
+            <MiniPlayer />
+            <NavigationFooter />
+            <Toaster />
+          </AudioProvider>
+        </FirebaseClientProvider>
       </body>
     </html>
   );
