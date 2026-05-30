@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -5,22 +6,64 @@ import { Input } from '@/components/ui/input';
 import { Search, Youtube, Music, Globe } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { KikuLogo } from '@/components/kiku-logo';
+import { useAudio, Track } from '@/components/player/audio-context';
 
 const RECOMMENDED_SOURCES = [
-  { name: 'YouTube', icon: Youtube, color: 'text-red-500' },
-  { name: 'SoundCloud', icon: Globe, color: 'text-orange-500' },
-  { name: 'Collections', icon: Music, color: 'text-primary' },
+  { 
+    name: 'YouTube', 
+    icon: Youtube, 
+    color: 'text-red-500',
+    featuredTrack: {
+      id: 'yt-featured-1',
+      title: 'Lofi Hip Hop Radio - Beats to Relax/Study to',
+      artist: 'Lofi Girl',
+      coverUrl: 'https://picsum.photos/seed/lofigirl/400/400',
+      provider: 'youtube',
+      providerId: 'jfKfPfyJRdk' // Real YouTube Live Stream ID
+    }
+  },
+  { 
+    name: 'SoundCloud', 
+    icon: Globe, 
+    color: 'text-orange-500',
+    featuredTrack: {
+      id: 'sc-featured-1',
+      title: 'Kiku Discovery - Ambient Waves',
+      artist: 'SoundCloud Curated',
+      coverUrl: 'https://picsum.photos/seed/ambient/400/400',
+      provider: 'soundcloud',
+      providerId: '293132261' // Real SoundCloud track ID example
+    }
+  },
+  { 
+    name: 'Collections', 
+    icon: Music, 
+    color: 'text-primary',
+    featuredTrack: {
+      id: 'local-featured-1',
+      title: 'Kiku System Pulse',
+      artist: 'NeoKiku Architecture',
+      coverUrl: 'https://picsum.photos/seed/kiku/400/400',
+      provider: 'local',
+      providerId: 'local-1',
+      audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'
+    }
+  },
 ];
 
 export default function SearchPage() {
   const [query, setQuery] = useState('');
   const { toast } = useToast();
+  const { playTrack } = useAudio();
 
-  const handleSourceClick = (name: string) => {
+  const handleSourceClick = (source: typeof RECOMMENDED_SOURCES[0]) => {
     toast({
-      title: `Internal ${name} Filter`,
-      description: `Switching discovery engine to prioritize ${name} results.`,
+      title: `Internal ${source.name} Filter`,
+      description: `Switching discovery engine to prioritize ${source.name} results.`,
     });
+
+    // Play the featured discovery track for this provider
+    playTrack(source.featuredTrack as Track);
   };
 
   return (
@@ -46,7 +89,7 @@ export default function SearchPage() {
           {RECOMMENDED_SOURCES.map((source) => (
             <button 
               key={source.name} 
-              onClick={() => handleSourceClick(source.name)}
+              onClick={() => handleSourceClick(source)}
               className="flex flex-col h-24 rounded-2xl bg-card border border-white/5 items-center justify-center space-y-2 hover:border-primary/50 transition-all group active:scale-95"
             >
               <source.icon className={`w-8 h-8 ${source.color} group-hover:scale-110 transition-transform`} />
